@@ -1,98 +1,46 @@
-# EV Charge — Trazabilidad y matriz regla × versión
+# EV Charge — Trazabilidad
 
-**Versión:** 2.0
+**Versión:** 3.0
 
-Este documento tiene dos partes: la **matriz esperada** (hipótesis de diseño) y la **trazabilidad** requisito → clase → prueba.
+Leyenda: ✅ la regla se cumple · ❌ la regla se incumple. Es una **predicción**: al implementar se comprueba con las pruebas.
 
-> **Importante:** la matriz de la sección 1 es la **predicción**. Al implementar, la matriz real se genera automáticamente desde la ejecución de las pruebas (RNF-06). Si difiere de la predicción, ese hallazgo es parte de las conclusiones.
+## 1. Matriz esperada de la versión rota
 
-Leyenda: ✅ se cumple · ❌ se incumple · ➖ no afectada
-
----
-
-## 1. Matriz esperada regla × versión
-
-| Regla / Invariante | Correcta | EXP-01 Abstracción | EXP-02 Encapsulamiento | EXP-03 Herencia | EXP-04 Polimorfismo |
-|---|---|---|---|---|---|
-| RN-01 Compatibilidad de conector | ✅ | ➖ | ➖ | ❌ | ➖ |
-| RN-02 Un cargador, una sesión activa | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-03 Cargador operativo y libre | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-04 Capacidad > 0 | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-05 Energía entre 0 y capacidad | ✅ | ➖ | ❌ | ❌ | ➖ |
-| RN-06 Potencias > 0 | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-07 Potencia efectiva = mínimo | ✅ | ❌ | ➖ | ❌ | ➖ |
-| RN-08 Energía = P × t | ✅ | ➖ | ➖ | ➖ | ➖ |
-| RN-09 Energía ≤ espacio libre | ✅ | ➖ | ➖ | ❌ | ➖ |
-| RN-10 Energía de sesión ≥ 0 y creciente | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-11 Costo = energía × tarifa | ✅ | ➖ | ❌ | ➖ | ❌ |
-| RN-12 Tarifa ≥ 0 | ✅ | ➖ | ➖ | ➖ | ❌ |
-| RN-13 Energía solo en `CHARGING` | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-14 Estados terminales | ✅ | ➖ | ❌ | ➖ | ➖ |
-| RN-15 Liberar cargador al cerrar | ✅ | ❌ | ➖ | ➖ | ➖ |
-| RN-16 Cancelar conserva y cobra energía | ✅ | ➖ | ➖ | ➖ | ➖ |
-| RN-17 IDs únicos | ✅ | ➖ | ➖ | ➖ | ➖ |
-| RN-18 Tarifa congelada en sesión | ✅ | ➖ | ➖ | ➖ | ❌ |
-| RN-19 Referencias existentes | ✅ | ➖ | ➖ | ➖ | ➖ |
-| INV-01 Batería en `[0, cap]` | ✅ | ➖ | ❌ | ❌ | ➖ |
-| INV-04 Energía de sesión ≥ 0 | ✅ | ➖ | ❌ | ➖ | ➖ |
-| INV-07 Estado terminal irreversible | ✅ | ➖ | ❌ | ➖ | ➖ |
-| INV-08 Terminal ⇒ cargador libre | ✅ | ❌ | ➖ | ➖ | ➖ |
-| INV-09 Costo coherente | ✅ | ➖ | ❌ | ➖ | ❌ |
-
-**Cómo leerla:** cada columna rota debe tener ❌ **concentrados en las reglas de su pilar**. Si una versión rota rompe reglas ajenas a su pilar, el defecto no está aislado (viola REST-14).
-
-### 1.1 Resumen esperado
-
-| Versión | Reglas/INV rotas (predicción) | Tipo dominante |
+| Regla / Invariante | ¿Se cumple en la versión rota? | Pilar(es) que la rompen |
 |---|---|---|
-| Correcta | 0 | — |
-| EXP-01 | 3 | Silencioso |
-| EXP-02 | 12 | Silencioso |
-| EXP-03 | 5 | Silencioso + ruidoso |
-| EXP-04 | 5 | Silencioso |
+| RN-01 Conector compatible | ❌ | Herencia |
+| RN-02 Un cargador, una sesión | ✅ | — |
+| RN-03 Cargador operativo y libre | ✅ | — |
+| RN-04 Capacidad no negativa | ❌ | Encapsulamiento |
+| RN-05 Energía dentro de límites | ❌ | Encapsulamiento, Herencia |
+| RN-06 Potencia efectiva | ❌ | Abstracción, Herencia |
+| RN-07 Energía del intervalo | ✅ | — |
+| RN-08 Límite por espacio libre | ❌ | Herencia |
+| RN-09 Energía de sesión válida | ❌ | Encapsulamiento |
+| RN-10 Costo de la sesión | ❌ | Encapsulamiento, Polimorfismo |
+| RN-11 Tarifa no negativa | ❌ | Polimorfismo |
+| RN-12 Carga solo si está cargando | ❌ | Encapsulamiento |
+| RN-13 Sesión finalizada es final | ❌ | Encapsulamiento |
+| RN-14 Liberar cargador | ❌ | Abstracción |
+| RN-15 Referencias existentes | ✅ | — |
+| RN-16 Batería con espacio | ✅ | — |
+| INV-01 Batería en rango | ❌ | Encapsulamiento, Herencia |
+| INV-03 Energía de sesión válida | ❌ | Encapsulamiento |
+| INV-06 Finalizada no se reactiva | ❌ | Encapsulamiento |
+| INV-07 Finalizada libera el cargador | ❌ | Abstracción |
+| INV-08 Costo coherente | ❌ | Encapsulamiento, Polimorfismo |
 
-*Nota:* EXP-02 rompe muchas reglas porque el encapsulamiento custodia casi todos los invariantes. Es un hallazgo valioso en sí mismo.
+Predicción: la versión rota incumple 16 de 21 reglas e invariantes, y que cada pilar aparezca al menos una vez en la última columna. Si una regla falla por un pilar que no le corresponde, las violaciones se están mezclando (REST-06).
 
----
+## 2. Requisito → clase → prueba
 
-## 2. Matriz de escenarios
-
-| Escenario | Pilar | Datos clave | Resultado esperado (correcta) | Resultado obtenido (rota) | Fallo |
-|---|---|---|---|---|---|
-| ESC-01 | Abstracción | `WirelessCharger` 7 kW, vehículo 7,4 kW, 30 min | 3,5 kWh; cargador libre | 3,7 kWh; cargador ocupado | Silencioso |
-| ESC-02 | Encapsulamiento | Batería 60 kWh, escribir 9999 | Excepción | Aceptado | Silencioso |
-| ESC-03A | Herencia (LSP) | DC 150 kW, vehículo 100 kW | 100 kW efectivos | 22 kW | Silencioso |
-| ESC-03B | Herencia (copia) | Batería 59/60 kWh, carga DC | 1 kWh | > 1 kWh | Silencioso |
-| ESC-04 | Polimorfismo | Tarifa `TIERED`, 3,7 kWh | 0,93 UM | 0,00 UM | Silencioso |
-
----
-
-## 3. Trazabilidad requisito → clase → prueba
-
-| Requisito | Reglas | Clase responsable (correcta) | Prueba |
+| Requisito | Reglas | Clase responsable | Prueba |
 |---|---|---|---|
-| RF-01 Registrar vehículo | RN-04, RN-06, RN-17 | `Vehicle`, `Battery` | `RN04_shouldRejectNonPositiveCapacity` |
-| RF-02 Registrar cargador | RN-06, RN-17 | `Charger` y subtipos | `RN06_shouldRejectNonPositivePower` |
-| RF-03 Compatibilidad | RN-01 | `Charger.isCompatibleWith` | `RN01_shouldRejectIncompatibleConnector` |
-| RF-04 Iniciar sesión | RN-02, RN-03, RN-19 | `ChargingService`, `Charger` | `RN02_shouldRejectSecondActiveSession` |
-| RF-05 Potencia efectiva | RN-07 | `Charger.effectivePowerKw` | `RN07_shouldUseMinimumChargingPower` |
-| RF-06 Simular energía | RN-08, RN-09, RN-10, RN-13 | `ChargingSession`, `Battery` | `RN09_shouldNotExceedFreeSpace` |
-| RF-07 Finalizar | RN-15, INV-08 | `ChargingSession` | `RN15_shouldReleaseChargerOnFinish` |
-| RF-08 Cancelar | RN-15, RN-16 | `ChargingSession` | `RN16_shouldKeepAndBillEnergyOnCancel` |
-| RF-09 Tarifa | RN-11, RN-12, RN-18 | `TariffPolicy` y subtipos | `RN18_shouldFreezeTariffInSession` |
-| RF-10 Sesión terminal | RN-14, INV-07 | `ChargingSession` | `RN14_shouldNotRestartTerminalSession` |
-| RF-11 Errores sin corrupción | INV-01…INV-10 | Todas | `INV01_shouldNeverExceedCapacity` |
-| RF-X01…X05 Experimentos | todas | `broken/*` | `ESC01…ESC04` |
-| RF-X06 Matriz | todas | `report/` | `MatrixGeneratorTest` |
-| RF-X07 Extensión | RNF-10 | `correct`, `broken` | `ExtensionEffortTest` |
+| RF-01 Registrar vehículo | RN-04, RN-05 | `Vehicle`, `Battery` | `RN04_shouldRejectNegativeCapacity` |
+| RF-02 Registrar cargador | — | `Charger` y subtipos | `RF02_shouldRegisterCharger` |
+| RF-03 Consultar compatibilidad | RN-01 | `Charger.isCompatibleWith` | `RN01_shouldRejectIncompatibleConnector` |
+| RF-04 Iniciar sesión | RN-01, RN-02, RN-03, RN-15, RN-16 | `ChargingService` | `RN02_shouldRejectSecondActiveSession`, `RN16_shouldRejectFullBattery` |
+| RF-05 Finalizar sesión | RN-06 a RN-11, RN-14 | `ChargingSession`, `Charger`, `TariffPolicy` | `RN06_shouldUseMinimumPower`, `RN10_shouldCalculateCost`, `RN14_shouldReleaseCharger` |
+| RF-06 Bloquear sesión finalizada | RN-12, RN-13 | `ChargingSession` | `RN13_shouldNotFinishTwice` |
 
----
-
-## 4. Regla de completitud
-
-Cada fila de la matriz debe tener:
-1. Al menos **una prueba positiva** (se cumple en la correcta).
-2. Al menos **una prueba negativa** (el caso inválido es rechazado).
-3. Una **celda real** (✅/❌) por versión, generada automáticamente.
-
-Cuando la celda real difiere de la esperada, se documenta el motivo en las conclusiones del experimento.
+Cada regla e invariante debe tener al menos una prueba que pasa y una que verifica el rechazo.

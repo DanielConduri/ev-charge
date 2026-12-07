@@ -1,241 +1,182 @@
-# EV Charge — Requisitos funcionales, reglas del dominio e invariantes
+# EV Charge — Requisitos funcionales, reglas e invariantes
 
 **Proyecto:** EV Charge — POC "Romper los pilares a propósito" (POO)
-**Versión:** 2.0
-**Plataforma:** Java 21 · Maven · JUnit 5 · CLI mínima
+**Versión:** 3.0 · **Plataforma:** Java 21 · Maven · JUnit 5
 
 ---
 
-## 1. Propósito y tesis de la POC
+## 1. Épica EP-01 — Contexto de la POC
 
-El objetivo **no** es construir una estación de carga completa. El objetivo es **violar intencionalmente los 4 pilares de la POO** (abstracción, encapsulamiento, herencia, polimorfismo) y **demostrar con evidencia** qué falla, cuándo falla y por qué, en las reglas de negocio de este dominio.
+### 1.1 Contexto
 
-> **Tesis:** cada violación de un pilar debe provocar el incumplimiento observable de al menos una regla de negocio (RN) o invariante (INV), y ese incumplimiento debe poder reproducirse con una prueba automatizada.
+Esta es la segunda mini POC de la formación: construir una aplicación pequeña que **viole intencionalmente los pilares de un paradigma de programación** para observar qué falla, cuándo falla y por qué. Se eligió la **POC A, Programación Orientada a Objetos**, cuyos pilares son abstracción, encapsulamiento, herencia y polimorfismo.
 
-El dominio es el medio; los experimentos son el resultado. Todo requisito de este documento existe para (a) darle al dominio reglas suficientes que proteger, o (b) permitir ejecutar y medir los experimentos.
+Para poder violar los cuatro pilares hace falta un dominio con variantes, estado que cambia y cálculos. Se eligió la **carga de vehículos eléctricos**: una estación tiene cargadores de distintos tipos (AC, DC e inalámbrico), los vehículos tienen una batería que se llena con el tiempo y cada sesión de carga se cobra con una tarifa.
 
-### 1.1 Cumplimiento del enunciado
+### 1.2 Historia de usuario
+
+**Como** estudiante de ingeniería de software, **quiero** construir un sistema que administra vehículos, cargadores y sesiones de carga, y romper a propósito cada pilar de la POO, **para** demostrar con pruebas qué regla de negocio se incumple en cada violación y entender por qué el diseño esperado la previene.
+
+### 1.3 Objetivos
+
+1. Modelar un dominio con reglas de negocio que protejan el estado (batería, sesión, cargador).
+2. Construir **una versión rota** que viole los **cuatro pilares de la POO** (abstracción, encapsulamiento, herencia y polimorfismo).
+3. Reproducir el fallo de cada pilar con un escenario de datos fijos y una prueba automática que describe el comportamiento esperado y falla en la versión rota.
+4. Distinguir los fallos **ruidosos** (lanzan error) de los **silenciosos** (dan datos incorrectos sin avisar).
+
+### 1.4 Qué se construye
+
+| Pieza | Descripción |
+|---|---|
+| Versión rota | Una sola versión con cuatro violaciones: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03 herencia, EXP-04 polimorfismo |
+| Escenarios | ESC-01 a ESC-04 con datos fijos |
+| Pruebas | Pruebas automáticas de cada regla, que describen el comportamiento esperado y fallan donde la versión rota viola un pilar |
+| Documentación | Experimentos, trazabilidad y conclusiones por pilar |
+
+### 1.5 Criterios de éxito de la épica
+
+- La versión rota incumple, por cada pilar violado, al menos una regla de negocio, demostrado por una prueba que falla.
+- Existe al menos un fallo silencioso documentado.
+- Se puede explicar, para cada pilar, qué se rompió, por qué y cómo lo evita el diseño esperado.
+
+### 1.6 Qué no es esta POC
+
+No es una estación de carga completa. El dominio es el medio y los experimentos son el resultado, así que todo requisito existe para darle reglas al dominio o para poder ejecutar los experimentos.
+
+### 1.7 Cumplimiento del enunciado
 
 | Exigencia del enunciado | Cómo se cumple |
 |---|---|
-| Entidades con variantes o tipos | Cargadores `AC`, `DC`, `Wireless`; tarifas `Flat`, `Night`, `Tiered` |
+| Entidades con variantes o tipos | Cargadores AC, DC e inalámbrico; tarifas plana, nocturna y por tramos |
 | Estado que cambia con el tiempo | Energía de la batería, estado de la sesión, ocupación del cargador |
 | Cálculos de datos | Potencia efectiva, energía suministrada, costo |
-| Al menos 3 reglas de negocio | 19 reglas (sección 6) |
-| Violar los 4 pilares | EXP-01 a EXP-04 (ver `EXPERIMENTOS.md`) |
-| Mostrar el fallo de cada violación | Escenarios ESC-01 a ESC-04 con regla rota y evidencia |
-
----
+| Al menos 3 reglas de negocio | 16 reglas (sección 6) |
+| Violar los 4 pilares | Experimentos EXP-01 a EXP-04 |
+| Mostrar el fallo de cada violación | Escenarios ESC-01 a ESC-04 con la regla rota |
 
 ## 2. Alcance
 
-### 2.1 Incluido
-- Dominio en memoria: vehículos, baterías, cargadores, sesiones, tarifas.
-- Versión **correcta** (línea base) y **cuatro versiones rotas**, una por pilar.
-- Escenarios de fallo reproducibles y pruebas que corren contra todas las versiones.
-- Métricas comparativas (reglas rotas, esfuerzo de extensión).
-- CLI mínima o `Demo` que ejecuta los escenarios.
+**Incluido:** dominio en memoria (vehículos, baterías, cargadores, sesiones, tarifas), una versión rota que viola los 4 pilares, escenarios reproducibles y pruebas automáticas, consola mínima o `Demo`.
 
-### 2.2 Excluido
-Frontend web o móvil, persistencia, hardware, OCPP, pagos, facturación, geolocalización, usuarios/autenticación, concurrencia, reservas por fecha y hora, menús interactivos extensos, edición de entidades registradas.
+**Excluido:** pantalla web, API HTTP o móvil, base de datos, hardware real, pagos, usuarios y autenticación, concurrencia, reservas por fecha y hora, cancelación de sesiones, historial de sesiones.
 
-> **Aclaración sobre "disponibilidad":** significa que el cargador no tiene una sesión activa. No es una *reserva futura*, que está excluida.
-
----
+> "Disponible" significa que el cargador no tiene una sesión activa. No es una reserva futura.
 
 ## 3. Actores
 
 | Actor | Responsabilidad |
 |---|---|
-| Operador / Evaluador | Ejecuta escenarios y revisa resultados desde la CLI o los tests |
-| Sistema EV Charge | Valida operaciones, administra sesiones y calcula resultados |
+| Operador | Registra vehículos y cargadores, inicia y finaliza sesiones |
+| Sistema EV Charge | Valida las operaciones, calcula energía y costo |
 
----
+## 4. Requisitos funcionales
 
-## 4. Modelo conceptual (versión correcta)
+| ID | Nombre | Requisito |
+|---|---|---|
+| RF-01 | Registrar vehículo | El operador registra un vehículo con id, marca, modelo, batería (capacidad y energía actual), conectores aceptados y potencia máxima de carga. |
+| RF-02 | Registrar cargador | El operador registra un cargador (AC, DC o inalámbrico) con id, conector, potencia máxima y estado (`EN_SERVICIO` o `FUERA_DE_SERVICIO`). |
+| RF-03 | Consultar compatibilidad | El sistema indica si un vehículo y un cargador son compatibles según el tipo de conector. |
+| RF-04 | Iniciar sesión de carga | El operador asocia un vehículo con un cargador y elige una tarifa. La sesión queda en `CARGANDO` y el cargador queda ocupado. |
+| RF-05 | Finalizar sesión de carga | El operador finaliza la sesión indicando los minutos cargados. El sistema calcula la energía entregada y el costo, la sesión pasa a `FINALIZADA` y el cargador queda libre. |
+| RF-06 | Bloquear sesión finalizada | Una sesión `FINALIZADA` no vuelve a recibir energía ni se puede finalizar otra vez. |
+
+### 4.1 Criterios de aceptación de RF-04
+
+Se rechaza el inicio de sesión si:
+- el cargador está ocupado (RN-02);
+- el cargador está fuera de servicio (RN-03);
+- el conector del cargador no es compatible con el vehículo (RN-01);
+- la batería del vehículo ya está llena (RN-16);
+- el vehículo o el cargador no existen (RN-15).
+
+### 4.2 Estados de la sesión
+
+```text
+ (iniciar) ──> CARGANDO ──finalizar──> FINALIZADA
+```
+
+Desde `FINALIZADA` no hay más transiciones.
+
+## 5. Modelo conceptual (diseño esperado)
+
+Es el diseño que aplica bien los 4 pilares. No se implementa como versión aparte: la versión rota se aparta de él en cuatro puntos concretos (ver `experimentos.md`).
 
 | Concepto | Tipo | Responsabilidad | Pilar que lo pone a prueba |
 |---|---|---|---|
-| `Battery` | Objeto de valor / entidad interna | Capacidad y energía; protege sus límites | Encapsulamiento |
-| `Vehicle` | Entidad | Identidad, batería, conectores y potencia máxima | — |
-| `Charger` | Abstracción (interfaz o clase abstracta) | Contrato: conector, potencia máxima, disponibilidad, potencia efectiva | Abstracción |
-| `ACCharger`, `DCCharger`, `WirelessCharger` | Implementaciones independientes | Variantes concretas del cargador | Herencia |
-| `TariffPolicy` | Interfaz / estrategia | Calcula costo de una energía | Polimorfismo |
+| `Battery` | Objeto de valor | Guarda capacidad y energía; protege sus límites | Encapsulamiento |
+| `Vehicle` | Entidad | Identidad, batería, conectores, potencia máxima | — |
+| `Charger` | Abstracción | Contrato: conector, potencia, disponibilidad, potencia efectiva | Abstracción |
+| `ACCharger`, `DCCharger`, `WirelessCharger` | Implementaciones | Variantes de cargador | Herencia |
+| `TariffPolicy` | Interfaz (estrategia) | Calcula el costo de una energía | Polimorfismo |
 | `FlatTariff`, `NightTariff`, `TieredTariff` | Implementaciones | Variantes de tarifa | Polimorfismo |
-| `ChargingSession` | Entidad | Ciclo de vida, energía acumulada, tarifa congelada, costo | Encapsulamiento / estados |
-| `ChargingService` | Servicio de aplicación | Coordina inicio, simulación, cierre | Abstracción |
-| `StationFacade` | Interfaz de pruebas | Contrato común que implementa **cada versión** para correr las mismas pruebas | — |
+| `ChargingSession` | Entidad | Ciclo de vida, energía entregada, costo | Encapsulamiento |
+| `ChargingService` | Servicio | Coordina inicio y fin de la sesión | Abstracción |
+| `StationFacade` | Interfaz | Contrato que usan las pruebas para operar el sistema | — |
 
-**Decisiones de simplificación** (sobre-ingeniería eliminada):
-- Sin interfaces `*Repository`: un `Map` interno basta (cada una tendría una sola implementación).
-- Sin `CompatibilityPolicy` separada: la compatibilidad es un método de `Charger`/`Vehicle`.
-- Sin estado `CREATED`: crear una sesión **reserva el cargador e inicia la carga**.
-- Dos capas suficientes: `domain` y `app` (CLI/Demo).
-
-### 4.1 Atributos mínimos
-- **Battery:** `capacityKWh`, `currentEnergyKWh`
-- **Vehicle:** `id`, `brand`, `model`, `battery`, `connectorTypes`, `maxChargingPowerKw`
-- **Charger:** `id`, `connectorType`, `maxPowerKw`, `operationalStatus`, `occupied`
-- **ChargingSession:** `id`, `vehicleId`, `chargerId`, `status`, `startedAt`, `endedAt`, `energyDeliveredKWh`, `appliedTariff` (congelada), `totalCost`
-- **TariffPolicy:** `calculateCost(energyKWh, context)`, `describe()`
-
-Conectores y estados se modelan con `enum`, nunca con cadenas sueltas. **Excepción deliberada:** la versión rota de EXP-04 usa cadenas para demostrar el defecto.
-
----
-
-## 5. Requisitos funcionales
-
-### 5.1 Núcleo del dominio (necesarios para tener reglas que violar)
-
-| ID | Requisito | Prioridad |
-|---|---|---|
-| RF-01 | Registrar un vehículo con id, marca, modelo, batería, conectores y potencia máxima | Alta |
-| RF-02 | Registrar un cargador (AC, DC o Wireless) con id, conector, potencia máxima y estado operativo | Alta |
-| RF-03 | Determinar compatibilidad vehículo–cargador por tipo de conector | Alta |
-| RF-04 | Iniciar una sesión asociando vehículo y cargador; rechazar si el cargador está ocupado o fuera de servicio, si hay incompatibilidad o si la batería está completa | Alta |
-| RF-05 | Calcular la potencia efectiva: `min(P vehículo, P cargador)` | Alta |
-| RF-06 | Simular suministro de energía en un intervalo, limitado al espacio libre de la batería | Alta |
-| RF-07 | Finalizar una sesión: calcular costo, cerrar y liberar el cargador | Alta |
-| RF-08 | Cancelar una sesión activa: conservar energía entregada, cobrarla y liberar el cargador | Alta |
-| RF-09 | Aplicar una política de tarifa intercambiable y congelarla en la sesión al iniciarla | Alta |
-| RF-10 | Impedir que una sesión terminal (completada/cancelada) vuelva a recibir energía | Alta |
-| RF-11 | Informar errores de negocio con excepciones identificables sin dejar el dominio en estado inválido | Alta |
-| RF-12 | Consultar historial y detalle de sesión por id | Media |
-
-### 5.2 Requisitos de experimentación (corazón de la POC)
-
-| ID | Requisito | Prioridad |
-|---|---|---|
-| RF-X01 | Existir una versión **correcta** y **cuatro versiones rotas** (una por pilar), cada una con **un único defecto** respecto de la correcta | Alta |
-| RF-X02 | Todas las versiones implementan el mismo contrato `StationFacade` para que las **mismas pruebas** corran contra todas | Alta |
-| RF-X03 | Cada experimento debe tener un escenario reproducible (ESC-01 a ESC-04) que dispare el fallo | Alta |
-| RF-X04 | Cada escenario debe identificar la(s) RN/INV incumplida(s) y clasificar el fallo como **ruidoso** (lanza error) o **silencioso** (datos incorrectos sin error) | Alta |
-| RF-X05 | Existir al menos un fallo **silencioso** demostrado | Alta |
-| RF-X06 | Generar una **matriz regla × versión** (✅/❌) a partir de la ejecución real de las pruebas | Alta |
-| RF-X07 | Medir el **esfuerzo de extensión**: archivos y líneas a modificar para agregar `WirelessCharger` y `NightTariff` en la versión correcta y en la rota correspondiente | Alta |
-| RF-X08 | Ejecutar todos los escenarios con un comando (`Demo` o CLI) mostrando antes/después | Media |
-
-### 5.3 Requisitos de soporte (mínimos)
-
-| ID | Requisito | Prioridad |
-|---|---|---|
-| RF-S01 | CLI mínima: ejecutar demo, listar escenarios, ejecutar uno | Baja |
-
-Se eliminan como requisitos independientes los CRUD de consulta, el menú completo y los casos de uso de consulta extensos del documento v1.0: no aportan evidencia a la tesis.
-
----
+Conectores (`TYPE2`, `CCS2`, `INDUCTIVE`) y estados se modelan con `enum`. Excepción deliberada: la versión rota usa texto en la violación de polimorfismo (EXP-04).
 
 ## 6. Reglas de negocio
 
-La columna **Pilar que la expone** indica qué violación la rompe.
-
-| ID | Regla | Pilar que la expone |
-|---|---|---|
-| RN-01 | Solo se inicia una sesión si el conector del cargador es compatible con el vehículo | Herencia |
-| RN-02 | Un cargador atiende como máximo una sesión activa a la vez | Encapsulamiento / Abstracción |
-| RN-03 | El cargador debe estar operativo y libre para iniciar una sesión | Encapsulamiento |
-| RN-04 | La capacidad de la batería es mayor que cero | Encapsulamiento |
-| RN-05 | La energía almacenada está entre 0 y la capacidad total | Encapsulamiento |
-| RN-06 | La potencia máxima de vehículo y cargador es mayor que cero | Encapsulamiento |
-| RN-07 | Potencia efectiva = `min(P vehículo, P cargador)` | Abstracción / Herencia |
-| RN-08 | Energía del intervalo = potencia efectiva (kW) × tiempo (h) | — |
-| RN-09 | La energía suministrada no supera el espacio libre de la batería | Herencia (copia) |
-| RN-10 | La energía acumulada de la sesión nunca es negativa y solo aumenta | Encapsulamiento |
-| RN-11 | Costo = energía (kWh) × tarifa aplicable (según política) | Polimorfismo |
-| RN-12 | La tarifa es cero o positiva | Polimorfismo |
-| RN-13 | Una sesión solo recibe energía en estado `CHARGING` | Encapsulamiento |
-| RN-14 | `COMPLETED` y `CANCELLED` son estados terminales | Encapsulamiento |
-| RN-15 | Finalizar o cancelar libera el cargador | Abstracción / Encapsulamiento |
-| RN-16 | Al cancelar se conserva la energía entregada y **se cobra** | — |
-| RN-17 | Los identificadores son únicos por tipo de entidad | — |
-| RN-18 | El costo usa la tarifa congelada al iniciar la sesión; un cambio posterior no altera el histórico | Polimorfismo |
-| RN-19 | Una sesión no puede referenciar un vehículo o cargador inexistente | — |
-
-*(La regla de precisión decimal, antes RN-20, pasa a RNF-05: es un atributo de calidad, no una regla de negocio.)*
+| ID | Nombre | Regla | Pilar que la expone |
+|---|---|---|---|
+| RN-01 | Conector compatible | Solo se inicia una sesión si el conector del cargador es compatible con el vehículo | Herencia |
+| RN-02 | Un cargador, una sesión | Un cargador atiende como máximo una sesión activa | Encapsulamiento / Abstracción |
+| RN-03 | Cargador operativo y libre | El cargador debe estar en servicio y sin sesión activa para iniciar | Encapsulamiento |
+| RN-04 | Capacidad no negativa | La capacidad de la batería es mayor o igual a cero | Encapsulamiento |
+| RN-05 | Energía dentro de límites | La energía almacenada está entre 0 y la capacidad | Encapsulamiento |
+| RN-06 | Potencia efectiva | Potencia efectiva = el menor entre la potencia del vehículo y la del cargador | Abstracción / Herencia |
+| RN-07 | Energía del intervalo | Energía = potencia efectiva (kW) × tiempo (h) | — |
+| RN-08 | Límite por espacio libre | La energía entregada no supera el espacio libre de la batería | Herencia (copia) |
+| RN-09 | Energía de sesión válida | La energía acumulada de la sesión nunca es negativa | Encapsulamiento |
+| RN-10 | Costo de la sesión | Costo = energía (kWh) × tarifa (USD por kWh) | Polimorfismo |
+| RN-11 | Tarifa no negativa | La tarifa es cero o positiva | Polimorfismo |
+| RN-12 | Carga solo si está cargando | Una sesión solo recibe energía en estado `CARGANDO` | Encapsulamiento |
+| RN-13 | Sesión finalizada es final | `FINALIZADA` es un estado terminal | Encapsulamiento |
+| RN-14 | Liberar cargador | Finalizar la sesión libera el cargador | Abstracción / Encapsulamiento |
+| RN-15 | Referencias existentes | Una sesión no puede usar un vehículo o cargador inexistente | — |
+| RN-16 | Batería con espacio | No se inicia una sesión si la batería del vehículo ya está llena | — |
 
 ### 6.1 Fórmulas
 
 ```
-P efectiva  = min(P vehículo, P cargador)
-E intervalo = P efectiva × (minutos / 60)
-E real      = min(E intervalo, capacidad − energía actual)
-Costo       = tarifa.calculateCost(E acumulada, contexto)
+Potencia efectiva = min(potencia del vehículo, potencia del cargador)
+Energía del intervalo = potencia efectiva × (minutos / 60)
+Energía entregada = min(energía del intervalo, capacidad − energía actual)
+Costo = tarifa.calculateCost(energía entregada)
 ```
 
-**Ejemplo de referencia (todos los experimentos usan estos datos):**
-- Batería: 60 kWh, energía inicial 10 kWh. Vehículo: 7,4 kW. Cargador AC: 11 kW.
-- Intervalo: 30 min, tarifa plana 0,25/kWh.
-- Resultado: P efectiva 7,4 kW → energía 3,7 kWh → costo 0,925.
-
----
+**Ejemplo de referencia:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW; cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → potencia efectiva 7,4 kW → energía 3,7 kWh → costo 0,93 USD (0,925 redondeado).
 
 ## 7. Invariantes
 
-Condiciones que deben cumplirse **siempre**, no solo al validar entradas. Cada invariante tiene una **clase guardiana**: la violación de encapsulamiento consiste precisamente en quitarle esa custodia.
+Condiciones que se cumplen **siempre**. Cada una tiene una clase guardiana.
 
-| ID | Invariante | Guardián | Regla asociada |
-|---|---|---|---|
-| INV-01 | `0 ≤ currentEnergyKWh ≤ capacityKWh` | `Battery` | RN-05 |
-| INV-02 | `capacityKWh > 0` | `Battery` | RN-04 |
-| INV-03 | Potencias máximas de vehículo y cargador `> 0` | `Vehicle`, `Charger` | RN-06 |
-| INV-04 | `energyDeliveredKWh ≥ 0` y no decrece | `ChargingSession` | RN-10 |
-| INV-05 | Un cargador no tiene más de una sesión `CHARGING` | `Charger` + `ChargingService` | RN-02 |
-| INV-06 | Una sesión `CHARGING` tiene su cargador marcado como ocupado | `ChargingSession` | RN-02, RN-13 |
-| INV-07 | Una sesión terminal no vuelve a estado activo | `ChargingSession` | RN-14 |
-| INV-08 | Una sesión terminal tiene `endedAt` y su cargador está libre | `ChargingSession` | RN-15 |
-| INV-09 | `totalCost ≥ 0` y corresponde a energía y tarifa registradas | `ChargingSession` | RN-11, RN-18 |
-| INV-10 | No hay identificadores duplicados | `ChargingService` | RN-17 |
+| ID | Nombre | Invariante | Guardián | Regla |
+|---|---|---|---|---|
+| INV-01 | Batería en rango | `0 ≤ energía actual ≤ capacidad` | `Battery` | RN-05 |
+| INV-02 | Capacidad válida | `capacidad ≥ 0` | `Battery` | RN-04 |
+| INV-03 | Energía de sesión válida | `energía entregada ≥ 0` | `ChargingSession` | RN-09 |
+| INV-04 | Un cargador, una sesión | Un cargador no tiene más de una sesión `CARGANDO` | `Charger` + `ChargingService` | RN-02 |
+| INV-05 | Sesión activa, cargador ocupado | Una sesión `CARGANDO` tiene su cargador ocupado | `ChargingSession` | RN-02, RN-12 |
+| INV-06 | Finalizada no se reactiva | Una sesión `FINALIZADA` no vuelve a `CARGANDO` | `ChargingSession` | RN-13 |
+| INV-07 | Finalizada libera el cargador | Una sesión `FINALIZADA` tiene hora de fin y su cargador está libre | `ChargingSession` | RN-14 |
+| INV-08 | Costo coherente | `costo ≥ 0` y corresponde a la energía entregada y la tarifa | `ChargingSession` | RN-10 |
 
----
+## 8. Criterios de aceptación de la POC
 
-## 8. Estados de la sesión
+- **CA-01:** Iniciar una sesión con un cargador ocupado, fuera de servicio, incompatible o con la batería llena es rechazado.
+- **CA-02:** Con un vehículo de 7,4 kW, un cargador de 11 kW y 30 minutos desde 10 kWh de 60 kWh, la energía entregada es 3,7 kWh.
+- **CA-03:** Con tarifa plana de 0,25 USD/kWh y 3,7 kWh, el costo es 0,93 USD.
+- **CA-04:** Finalizar una sesión libera el cargador, y finalizarla de nuevo es rechazado.
+- **CA-05:** Poner 9999 kWh en una batería de 60 kWh es rechazado y la batería no cambia.
 
-Estados: `CHARGING`, `COMPLETED`, `CANCELLED`.
-
-| Estado actual | Acción | Siguiente |
-|---|---|---|
-| (nueva) | Iniciar (reserva el cargador) | `CHARGING` |
-| `CHARGING` | Simular carga | `CHARGING` |
-| `CHARGING` | Finalizar | `COMPLETED` |
-| `CHARGING` | Batería llena | `COMPLETED` |
-| `CHARGING` | Cancelar | `CANCELLED` |
-
-Desde `COMPLETED` y `CANCELLED` no hay transiciones.
-
-```text
- (iniciar) ──> CHARGING ──finalizar / batería llena──> COMPLETED
-                  │
-                  └────────────cancelar────────────> CANCELLED
-```
-
----
-
-## 9. Criterios de aceptación
-
-**Del dominio (versión correcta):**
-- **CA-01:** Ninguna operación pública deja una batería fuera de `[0, capacidad]`.
-- **CA-02:** Un cargador ocupado o incompatible rechaza el inicio de sesión.
-- **CA-03:** La potencia efectiva es el menor límite entre vehículo y cargador, para **todos** los tipos de cargador.
-- **CA-04:** El costo corresponde a la energía y a la tarifa congelada, para **todas** las políticas.
-- **CA-05:** Una sesión terminal no vuelve a cargar; finalizar o cancelar libera el cargador.
-
-**De la POC (lo que demuestra la tesis):**
-- **CA-06:** Cada versión rota incumple al menos una RN/INV que la correcta cumple, demostrado por una prueba.
-- **CA-07:** Existe al menos un fallo silencioso documentado y reproducible.
-- **CA-08:** La matriz regla × versión se genera desde la ejecución real, no se redacta a mano.
-- **CA-09:** Cada versión rota difiere de la correcta **solo** en el defecto del pilar correspondiente.
-- **CA-10:** Se midió el esfuerzo de extensión en versión correcta y rota.
-
----
-
-## 10. Decisiones cerradas (antes pendientes)
+## 9. Decisiones cerradas
 
 | # | Decisión | Resolución |
 |---|---|---|
-| 1 | Conectores admitidos | `TYPE2`, `CCS2`, `INDUCTIVE` (enum) |
-| 2 | Moneda | Unidad monetaria genérica (`UM`) |
-| 3 | Escala y redondeo | Energía: 3 decimales; costo: 2 decimales; `RoundingMode.HALF_UP` |
-| 4 | Costo de sesión cancelada | Se cobra la energía entregada (RN-16) |
-| 5 | Cuándo se reserva el cargador | Al crear la sesión (no existe `CREATED`) |
-| 6 | Edición de entidades | Solo alta y consulta |
-| 7 | Finalizar sin energía entregada | Permitido; energía y costo = 0 |
+| 1 | Conectores | `TYPE2`, `CCS2`, `INDUCTIVE` |
+| 2 | Moneda | Dólares estadounidenses (USD) |
+| 3 | Escala y redondeo | Energía: 3 decimales; costo: 2 decimales; `HALF_UP` |
+| 4 | Cancelar sesiones | No existe; solo `CARGANDO` y `FINALIZADA` |
+| 5 | Cuándo se ocupa el cargador | Al crear la sesión |
+| 6 | Finalizar sin energía | Permitido; energía y costo = 0 |
