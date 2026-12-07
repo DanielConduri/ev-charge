@@ -96,4 +96,4 @@
 
 ## 8. Fuera de alcance
 
-Cancelar sesiones, API HTTP, historial, reservas por fecha y hora, pagos, usuarios, hardware real (OCPP, ISO 15118, RFID), tarifa dinámica, curva de carga.
+Cancelar sesiones, historial, reservas por fecha y hora, pagos, usuarios, hardware real (OCPP, ISO 15118, RFID), tarifa dinámica, curva de carga.

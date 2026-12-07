@@ -132,5 +132,5 @@ Se agregan `WirelessCharger` y `NightTariff` en la versión rota, y se registra 
 
 ## 9. Entregables
 
-- Un `Demo` que ejecuta ESC-01 a ESC-04 mostrando esperado, obtenido y regla rota.
+- La colección de Postman (`code/postman`) que ejecuta ESC-01 a ESC-04 y confirma cada daño.
 - Una página de conclusiones por pilar.

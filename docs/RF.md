@@ -1,7 +1,7 @@
 # EV Charge — Requisitos funcionales, reglas e invariantes
 
 **Proyecto:** EV Charge — POC "Romper los pilares a propósito" (POO)
-**Versión:** 3.0 · **Plataforma:** Java 21 · Maven · JUnit 5
+**Versión:** 3.0 · **Plataforma:** Java 21 · Maven · Postman
 
 ---
 
@@ -56,9 +56,9 @@ No es una estación de carga completa. El dominio es el medio y los experimentos
 
 ## 2. Alcance
 
-**Incluido:** dominio en memoria (vehículos, baterías, cargadores, sesiones, tarifas), una versión rota que viola los 4 pilares, escenarios reproducibles y pruebas automáticas, consola mínima o `Demo`.
+**Incluido:** dominio en memoria (vehículos, baterías, cargadores, sesiones, tarifas), una versión rota que viola los 4 pilares, escenarios reproducibles, una API HTTP mínima y una colección de Postman (`code/postman`) que confirma los daños.
 
-**Excluido:** pantalla web, API HTTP o móvil, base de datos, hardware real, pagos, usuarios y autenticación, concurrencia, reservas por fecha y hora, cancelación de sesiones, historial de sesiones.
+**Excluido:** pantalla web o móvil, base de datos, hardware real, pagos, usuarios y autenticación, concurrencia, reservas por fecha y hora, cancelación de sesiones, historial de sesiones.
 
 > "Disponible" significa que el cargador no tiene una sesión activa. No es una reserva futura.
 
