@@ -56,7 +56,6 @@
 | **Invariante** | Condición que se cumple siempre | INV-01 a INV-08 |
 | **Estrategia (Strategy)** | Algoritmos intercambiables tras una interfaz | `TariffPolicy` |
 | **`instanceof`** | Pregunta el tipo concreto de un objeto | Síntoma de EXP-01 |
-| **Fachada (Facade)** | Interfaz simple sobre un subsistema | `StationFacade` |
 
 ## 5. Principios de diseño
 
@@ -75,12 +74,13 @@
 | Término | Definición | En la POC |
 |---|---|---|
 | **POC** | Prueba de concepto | El proyecto completo |
-| **Versión rota** | Única versión implementada, que viola los 4 pilares a propósito | `broken` |
+| **Versión rota** | Única versión implementada, que viola los 4 pilares a propósito | Código de `code/` (`ev-charge-broken`) |
 | **Diseño esperado** | Cómo debería diseñarse el sistema aplicando bien los 4 pilares | Modelo conceptual de `RF.md` |
 | **EXP / ESC** | Experimento / escenario con datos fijos | `experimentos.md` |
 | **Fallo ruidoso / silencioso** | Lanza error / da datos incorrectos sin avisar | RNF y experimentos |
 | **Prueba de API** | Petición HTTP con verificaciones automáticas de la respuesta | Colección de Postman en `code/postman` |
-| **Prueba positiva / negativa** | Lo válido funciona / lo inválido se rechaza | RNF-06 |
+| **Prueba positiva / negativa** | Lo válido funciona / lo inválido se rechaza | Carpeta 01 de Postman (controles y rechazos RN-xx) |
+| **Test DAÑO / CONTROL** | DAÑO en verde: el defecto se reprodujo. CONTROL en verde: la regla se cumple | Colección de Postman |
 | **Caso límite** | Valor en el borde de lo permitido | Capacidad 0, batería llena |
 | **Marca de violación** | Comentario que señala dónde está cada violación en el código roto | `// VIOLACIÓN EXP-01` |
 | **Esfuerzo de extensión** | Archivos y líneas a tocar para agregar una variante | Experimentos, sección 8 |

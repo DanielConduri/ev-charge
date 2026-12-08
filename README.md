@@ -11,6 +11,7 @@ Mini POC de la formación: una aplicación pequeña que **viola a propósito los
 | `docs/experimentos.md` | Los cuatro experimentos (uno por pilar), esfuerzo de extensión y conclusiones |
 | `docs/trazabilidad.md` | Matriz de reglas rotas y relación requisito, clase y prueba |
 | `docs/glosario.md` | Términos del dominio, de POO y de pruebas |
+| `docs/diagrama-clases.md` | Diagrama de clases de la versión rota y del diseño esperado (Mermaid) |
 | `code/` | Versión rota en Java 21 con API HTTP (ver `code/README.md`) |
 | `code/postman/` | Colección de Postman que confirma cada daño (ver `code/postman/README.md`) |
 

@@ -27,7 +27,7 @@ Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no
 | REST-03 | Sin pantalla web ni móvil; la API se prueba con Postman |
 | REST-04 | Datos solo en memoria |
 | REST-05 | Sin servicios externos ni internet |
-| REST-06 | La versión rota contiene exactamente cuatro violaciones, una por pilar, cada una en su propia clase o método y marcada con un comentario `// VIOLACIÓN EXP-0X`; las pruebas describen el diseño esperado, no el defectuoso |
+| REST-06 | La versión rota viola los cuatro pilares con cinco violaciones marcadas con `// VIOLACIÓN EXP-0X` (herencia se muestra en dos variantes: EXP-03A y EXP-03B). Cada escenario usa datos propios para observar un pilar a la vez, y los cruces entre pilares se documentan en `experimentos.md` (sección 2.1). Los tests DAÑO de Postman confirman el defecto y nombran en su título el valor esperado del diseño correcto |
 | REST-07 | Moneda: dólares estadounidenses (USD) |
 
 ## 3. Supuestos
@@ -40,10 +40,13 @@ Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no
 
 ## 4. Definición de terminado
 
-- [ ] `mvn clean package` termina bien con JDK 21.
-- [ ] Existe una versión rota con una violación por cada uno de los 4 pilares.
-- [ ] Por cada pilar, al menos una prueba de comportamiento esperado falla en la versión rota.
-- [ ] ESC-01 a ESC-04 están documentados con la regla rota.
-- [ ] Hay al menos un fallo silencioso demostrado.
-- [ ] Se midió el esfuerzo de agregar `WirelessCharger` y `NightTariff`.
-- [ ] Hay conclusiones por pilar.
+Verificado el 8 de diciembre de 2026 (ver `trazabilidad.md`, sección 0).
+
+- [x] `mvn clean package` termina bien con JDK 21.
+- [x] Existe una versión rota que viola cada uno de los 4 pilares (EXP-01, EXP-02, EXP-03A, EXP-03B y EXP-04).
+- [x] Por cada pilar, al menos un test DAÑO de Postman confirma una regla rota.
+- [x] ESC-01 a ESC-04 están documentados con la regla rota.
+- [x] Hay al menos un fallo silencioso demostrado (todos lo son, salvo `charge-using-ac`).
+- [x] Se midió el esfuerzo de agregar `WirelessCharger` y `NightTariff` (`experimentos.md`, sección 8).
+- [x] Hay conclusiones por pilar (`experimentos.md`, sección 10).
+- [x] Hay un diagrama de clases de la versión rota y del diseño esperado (`diagrama-clases.md`).

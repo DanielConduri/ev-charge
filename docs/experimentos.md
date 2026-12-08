@@ -2,14 +2,14 @@
 
 **Versión:** 3.0 · Documento central de la POC
 
-Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO. Cada experimento corresponde a un pilar: muestra qué regla de negocio falla en la versión rota y cómo se corregiría con el diseño esperado.
+Hay una sola versión rota (el código de `code/`, que se empaqueta como `ev-charge-broken`) que viola los **cuatro pilares** de la POO. Cada experimento corresponde a un pilar: muestra qué regla de negocio falla en la versión rota y cómo se corregiría con el diseño esperado.
 
 ## 1. Resumen
 
 | Exp. | Pilar violado | Defecto | Reglas rotas | Tipo de fallo |
 |---|---|---|---|---|
 | EXP-01 | Abstracción | El servicio conoce tipos concretos y orquesta detalles del cargador | RN-06, RN-14, INV-07 | Silencioso |
-| EXP-02 | Encapsulamiento | `Battery` y `ChargingSession` con estado público y sin validación | RN-04, RN-05, RN-09, RN-13, INV-01, INV-03, INV-06 | Silencioso |
+| EXP-02 | Encapsulamiento | `Battery` y `ChargingSession` con estado público y sin validación | RN-02, RN-04, RN-05, RN-09, RN-13, INV-01 a INV-06 | Silencioso |
 | EXP-03 | Herencia | `DCCharger extends ACCharger` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-05, RN-06, RN-08, INV-01 | Silencioso y ruidoso |
 | EXP-04 | Polimorfismo | Tarifas decididas con `if` sobre texto en vez de delegar | RN-10, INV-08 | Silencioso |
 
@@ -23,19 +23,29 @@ Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO
 
 ## 2. Metodología
 
-1. **Una violación por pilar:** la versión rota contiene cuatro violaciones, una por pilar, cada una en su propia clase o método y marcada con `// VIOLACIÓN EXP-0X`. Los escenarios usan datos distintos para que cada fallo se pueda observar por separado.
-2. **Mismo contrato:** ambas versiones implementan `StationFacade` para correr las mismas pruebas.
+1. **Un experimento por pilar:** la versión rota contiene cinco violaciones marcadas con `// VIOLACIÓN EXP-0X`: una por pilar, y herencia en dos variantes (EXP-03A herencia incorrecta y EXP-03B copia sin herencia). Los escenarios usan datos distintos para que cada fallo se pueda observar por separado (ver 2.1).
+2. **Una versión, una colección:** solo existe la versión rota. La colección de Postman corre contra ella; cada test DAÑO confirma el defecto y nombra en su título el valor que daría el diseño esperado.
 3. **Escenario determinista:** datos fijos; el tiempo es dato de entrada.
 4. **Evidencia:** resultado esperado, resultado obtenido y regla rota.
 5. **Clasificación:** ruidoso (lanza error) o silencioso (dato incorrecto sin error). El silencioso es el más peligroso.
+
+### 2.1 Cruces entre pilares
+
+Algunas reglas se rompen por más de un pilar. Cada escenario se diseñó para que solo uno actúe:
+
+| Regla | Pilares que la rompen | Cómo se aísla en los escenarios |
+|---|---|---|
+| RN-06 Potencia efectiva | EXP-01 (el `else` ignora el límite del inalámbrico) y EXP-03A (el DC hereda el tope de 22 kW) | ESC-01 usa solo un inalámbrico; ESC-03A usa solo un DC |
+| RN-05 / INV-01 Batería en rango | EXP-02 (escritura directa) y EXP-03B (la copia no limita la energía) | ESC-02 escribe el campo por la API; ESC-03B solo carga y compara AC contra inalámbrico |
+| `WirelessCharger` | EXP-01 (el servicio no lo libera) y EXP-03B (límite de energía sin corregir) | ESC-01 parte con la batería casi vacía, así que el límite no actúa; ESC-03B parte con 59 de 60 kWh |
 
 **Datos base:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW (`TYPE2`); cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → 3,7 kWh y 0,93 USD (0,925 redondeado).
 
 ## 3. EXP-01 — Violación de Abstracción
 
-**Diseño defectuoso:** en la versión rota no existe el contrato `Charger`. `ChargingService` usa `instanceof` y ejecuta pasos internos (`ac.closeRelay()`, `dc.negotiateHandshake()`). La potencia efectiva se calcula en el servicio con una rama por tipo y un `else` por defecto.
+**Diseño defectuoso:** en la versión rota no existe el contrato `Charger`. `ChargingService` guarda los cargadores como `Object`, usa `instanceof` y ejecuta pasos internos (`ac.closeRelay()`). La potencia efectiva se calcula en el servicio con una rama `instanceof ACCharger` y un `else` por defecto, y al finalizar solo libera los cargadores que entran en esa rama (AC, y DC por herencia).
 
-**ESC-01:** el servicio solo conoce `ACCharger` y `DCCharger`; se usa `WirelessCharger` de 7 kW; vehículo de 7,4 kW; se inicia, se cargan 30 min y se finaliza.
+**ESC-01:** la potencia y la liberación solo contemplan la rama `ACCharger` (que incluye `DCCharger`); se usa `WirelessCharger` de 7 kW; vehículo de 7,4 kW; se inicia, se cargan 30 min y se finaliza.
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
@@ -59,7 +69,8 @@ Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO
 | 9999 kWh en 60 kWh | Excepción, estado intacto | **Aceptado** |
 | Capacidad −5 | Excepción | **Aceptado** |
 | Reactivar sesión finalizada | No hay operación para ello | **Sesión reactivada** |
-| Energía de sesión −10 | Imposible | **Costo negativo** |
+| Energía de sesión −10 | Imposible | **Energía de sesión negativa aceptada** |
+| Abrir otra sesión en el cargador de la sesión reactivada | Rechazada (RN-02) | **Dos sesiones `CARGANDO` en un cargador libre** (INV-04, INV-05; comprobado con `curl`, no está en la colección) |
 
 **Corrección:** campos privados, constructor que valida, `charge(energy)` que rechaza valores inválidos, sesión con método `finish()`.
 **Métrica:** reglas que se saltan desde fuera de la clase: esperado 0, obtenido 4 o más.
@@ -69,7 +80,7 @@ Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO
 
 ### 5.1 Variante A — Herencia incorrecta (viola LSP)
 
-**Diseño defectuoso:** en la versión rota, `DCCharger extends ACCharger` solo para reutilizar código. `ACCharger` fija el conector en `TYPE2` y limita la potencia a 22 kW.
+**Diseño defectuoso:** en la versión rota, `DCCharger extends ACCharger` solo para reutilizar código. `ACCharger.isCompatibleWith` acepta cualquier vehículo con `TYPE2` y `effectivePowerKw` limita la potencia a 22 kW; el DC hereda ambas reglas.
 
 **ESC-03A:** cargador DC de 150 kW (`CCS2`), vehículo de 100 kW; batería de 100 kWh con 10 kWh; 30 minutos.
 
@@ -120,7 +131,7 @@ else                                 cost = 0; // rama por defecto
 
 ## 7. Plantilla de cada experimento
 
-1. Objetivo y pilar. 2. Código defectuoso (en `broken/`, con su marca `// VIOLACIÓN EXP-0X`). 3. Escenario determinista. 4. Esperado vs. obtenido. 5. Regla rota y tipo de fallo. 6. Cómo se corrige (descripción del diseño esperado). 7. Prueba del comportamiento esperado, que falla en la versión rota. 8. Métrica. 9. Conclusión.
+1. Objetivo y pilar. 2. Código defectuoso (en `code/src/main/java/evcharge`, con su marca `// VIOLACIÓN EXP-0X`). 3. Escenario determinista. 4. Esperado vs. obtenido. 5. Regla rota y tipo de fallo. 6. Cómo se corrige (descripción del diseño esperado). 7. Request de Postman cuyo test DAÑO confirma el defecto y nombra el valor esperado. 8. Métrica. 9. Conclusión.
 
 ## 8. Esfuerzo de extensión
 

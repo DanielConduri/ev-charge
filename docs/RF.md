@@ -21,21 +21,21 @@ Para poder violar los cuatro pilares hace falta un dominio con variantes, estado
 
 1. Modelar un dominio con reglas de negocio que protejan el estado (batería, sesión, cargador).
 2. Construir **una versión rota** que viole los **cuatro pilares de la POO** (abstracción, encapsulamiento, herencia y polimorfismo).
-3. Reproducir el fallo de cada pilar con un escenario de datos fijos y una prueba automática que describe el comportamiento esperado y falla en la versión rota.
+3. Reproducir el fallo de cada pilar con un escenario de datos fijos y una request de Postman cuyo test **DAÑO** confirma la regla rota y nombra el valor que daría el diseño esperado.
 4. Distinguir los fallos **ruidosos** (lanzan error) de los **silenciosos** (dan datos incorrectos sin avisar).
 
 ### 1.4 Qué se construye
 
 | Pieza | Descripción |
 |---|---|
-| Versión rota | Una sola versión con cuatro violaciones: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03 herencia, EXP-04 polimorfismo |
+| Versión rota | Una sola versión que viola los cuatro pilares con cinco violaciones marcadas: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03A y EXP-03B herencia, EXP-04 polimorfismo |
 | Escenarios | ESC-01 a ESC-04 con datos fijos |
-| Pruebas | Pruebas automáticas de cada regla, que describen el comportamiento esperado y fallan donde la versión rota viola un pilar |
+| Pruebas | Colección de Postman (`code/postman`): tests **CONTROL** para las reglas que se cumplen y tests **DAÑO** que confirman cada violación (un test DAÑO en verde significa que el daño se reprodujo) |
 | Documentación | Experimentos, trazabilidad y conclusiones por pilar |
 
 ### 1.5 Criterios de éxito de la épica
 
-- La versión rota incumple, por cada pilar violado, al menos una regla de negocio, demostrado por una prueba que falla.
+- La versión rota incumple, por cada pilar violado, al menos una regla de negocio, demostrado por un test DAÑO de Postman.
 - Existe al menos un fallo silencioso documentado.
 - Se puede explicar, para cada pilar, qué se rompió, por qué y cómo lo evita el diseño esperado.
 
@@ -111,7 +111,8 @@ Es el diseño que aplica bien los 4 pilares. No se implementa como versión apar
 | `FlatTariff`, `NightTariff`, `TieredTariff` | Implementaciones | Variantes de tarifa | Polimorfismo |
 | `ChargingSession` | Entidad | Ciclo de vida, energía entregada, costo | Encapsulamiento |
 | `ChargingService` | Servicio | Coordina inicio y fin de la sesión | Abstracción |
-| `StationFacade` | Interfaz | Contrato que usan las pruebas para operar el sistema | — |
+
+El diagrama de clases de la versión rota y del diseño esperado está en `diagrama-clases.md`.
 
 Conectores (`TYPE2`, `CCS2`, `INDUCTIVE`) y estados se modelan con `enum`. Excepción deliberada: la versión rota usa texto en la violación de polimorfismo (EXP-04).
 
