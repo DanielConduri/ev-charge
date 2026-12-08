@@ -2819,7 +2819,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "pm.test(\"DAÑO RN-10: cobra 0.00 USD sin avisar (esperado 0.93)\", function () { pm.response.to.have.status(200); pm.expect(parseFloat(json.cost)).to.eql(0); });"
+                  "pm.test(\"DAÑO RN-10/INV-08: cobra 0.00 USD sin avisar (esperado 0.93)\", function () { pm.response.to.have.status(200); pm.expect(parseFloat(json.cost)).to.eql(0); });"
                 ]
               }
             }
@@ -2906,7 +2906,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
-                  "pm.test(\"DAÑO RN-11: cobra 0.00 USD por una tarifa escrita en minúscula\", function () { pm.response.to.have.status(200); pm.expect(parseFloat(json.cost)).to.eql(0); });"
+                  "pm.test(\"DAÑO RN-10: cobra 0.00 USD por una tarifa escrita en minúscula\", function () { pm.response.to.have.status(200); pm.expect(parseFloat(json.cost)).to.eql(0); });"
                 ]
               }
             }

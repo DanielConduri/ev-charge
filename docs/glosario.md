@@ -79,7 +79,7 @@
 | **Diseño esperado** | Cómo debería diseñarse el sistema aplicando bien los 4 pilares | Modelo conceptual de `RF.md` |
 | **EXP / ESC** | Experimento / escenario con datos fijos | `experimentos.md` |
 | **Fallo ruidoso / silencioso** | Lanza error / da datos incorrectos sin avisar | RNF y experimentos |
-| **Prueba unitaria / parametrizada** | Prueba de una unidad pequeña / la misma prueba con varios datos o versiones | JUnit 5 |
+| **Prueba de API** | Petición HTTP con verificaciones automáticas de la respuesta | Colección de Postman en `code/postman` |
 | **Prueba positiva / negativa** | Lo válido funciona / lo inválido se rechaza | RNF-06 |
 | **Caso límite** | Valor en el borde de lo permitido | Capacidad 0, batería llena |
 | **Marca de violación** | Comentario que señala dónde está cada violación en el código roto | `// VIOLACIÓN EXP-01` |

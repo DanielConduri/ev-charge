@@ -11,7 +11,7 @@ Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no
 | RNF-01 | Precisión | Energía y costo usan `BigDecimal`: energía con 3 decimales, costo con 2, redondeo `HALF_UP`. | 3,7 kWh a 0,25 USD/kWh da 0,93 USD |
 | RNF-02 | Repetibilidad | La misma entrada da siempre el mismo resultado. El tiempo llega como dato (minutos); sin `Thread.sleep`, reloj del sistema ni aleatoriedad. | Ejecutar las pruebas 3 veces da lo mismo |
 | RNF-03 | Testabilidad | Los escenarios se prueban desde Postman con datos fijos y se pueden repetir. | `POST /reset` y la colección corre completa varias veces con el mismo resultado |
-| RNF-04 | Cobertura | Cada regla e invariante tiene una prueba que pasa y otra que verifica el rechazo. | Tabla de trazabilidad sin filas vacías |
+| RNF-04 | Cobertura | Cada requisito funcional y cada violación de pilar tiene al menos una request de Postman que lo verifica. | La trazabilidad lista la request de cada requisito y de cada violación |
 | RNF-05 | Fiabilidad | Si una operación falla, el sistema queda como estaba antes. | Tras un error, batería, sesión y cargador no cambian |
 | RNF-06 | Reproducibilidad | Otra persona compila, prueba y ejecuta con pocos comandos. | `mvn clean package` termina bien con JDK 21 y la API arranca con `java -jar` |
 | RNF-07 | Portabilidad | Funciona en Windows, Linux y macOS con JDK 21 y Maven. | Sin rutas ni comandos de un sistema operativo |

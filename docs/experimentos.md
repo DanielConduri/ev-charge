@@ -10,8 +10,8 @@ Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO
 |---|---|---|---|---|
 | EXP-01 | Abstracción | El servicio conoce tipos concretos y orquesta detalles del cargador | RN-06, RN-14, INV-07 | Silencioso |
 | EXP-02 | Encapsulamiento | `Battery` y `ChargingSession` con estado público y sin validación | RN-04, RN-05, RN-09, RN-13, INV-01, INV-03, INV-06 | Silencioso |
-| EXP-03 | Herencia | `DCCharger extends ACCharger` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-06, RN-08 | Silencioso y ruidoso |
-| EXP-04 | Polimorfismo | Tarifas decididas con `if` sobre texto en vez de delegar | RN-10, RN-11 | Silencioso |
+| EXP-03 | Herencia | `DCCharger extends ACCharger` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-05, RN-06, RN-08, INV-01 | Silencioso y ruidoso |
+| EXP-04 | Polimorfismo | Tarifas decididas con `if` sobre texto en vez de delegar | RN-10, INV-08 | Silencioso |
 
 ### 1.1 Diferencia entre EXP-01 y EXP-04
 
@@ -126,11 +126,26 @@ else                                 cost = 0; // rama por defecto
 
 Se agregan `WirelessCharger` y `NightTariff` en la versión rota, y se registra con `git diff`:
 
-| Versión | Archivos modificados | Líneas cambiadas | Condicionales tocados |
+| Cambio | Archivos | Líneas | Condicionales tocados |
 |---|---|---|---|
-| Versión rota | | | |
+| Agregar `WirelessCharger` en la versión rota | 3 (1 nuevo y 2 modificados: `ChargingService` y `Api`) | 51 (42 en el archivo nuevo y 9 en los modificados) | 7 (1 `case`, 4 `instanceof` en el servicio, 1 `else` con conversión de tipo y 1 `instanceof` en `Api`) |
+| Agregar `NightTariff` en la versión rota | 1 (`ChargingService`) | 1 | 1 (otro `else if` sobre un texto) |
+| Con el diseño esperado (referencia) | 1 nuevo, 0 modificados | solo la clase nueva | 0 |
+
+Los números de la versión rota se contaron sobre el código actual, buscando las líneas que mencionan cada variante. Con el diseño esperado el servicio no cambia porque depende de un contrato.
 
 ## 9. Entregables
 
 - La colección de Postman (`code/postman`) que ejecuta ESC-01 a ESC-04 y confirma cada daño.
 - Una página de conclusiones por pilar.
+
+## 10. Conclusiones por pilar
+
+| Pilar | Qué se rompió | Por qué falla | Cómo lo evita el diseño esperado |
+|---|---|---|---|
+| Abstracción (EXP-01) | Un cargador inalámbrico de 7 kW entrega 3,7 kWh en vez de 3,5 y queda ocupado para siempre | El servicio conoce tipos concretos, guarda los cargadores como `Object` y cualquier tipo que no espera cae en un `else` | Un contrato `Charger` con potencia efectiva, ocupar y liberar; el servicio solo conoce el contrato |
+| Encapsulamiento (EXP-02) | Batería con 9999 kWh o capacidad negativa, sesión finalizada que se reactiva y vuelve a cobrar | Los campos son públicos y nadie valida: las reglas dependen de la disciplina de cada llamador | Campos privados, constructor que valida y métodos como `charge()` y `finish()` que custodian el estado |
+| Herencia (EXP-03A y 03B) | El DC acepta un vehículo TYPE2 y carga a 22 kW en vez de 100; el inalámbrico supera la capacidad de la batería | Heredar sin relación "es-un" arrastra reglas ajenas; copiar código deja correcciones en un solo lugar | Un `Charger` abstracto con la lógica común una sola vez, o composición |
+| Polimorfismo (EXP-04) | Una tarifa `TIERED` o `night` cobra 0,00 USD sin error | La decisión se toma con `if` sobre un texto y el compilador no avisa cuando falta un caso | Una interfaz `TariffPolicy` con una clase por tarifa; el servicio delega |
+
+**Hallazgo común:** los cuatro fallos son silenciosos, salvo `charge-using-ac`. Ninguno lanza un error en el momento, y por eso solo los detectan las pruebas que revisan los resultados.
