@@ -21,7 +21,7 @@ Deja esa terminal abierta mientras pruebas.
 ## 3. Correr todas las pruebas desde un solo archivo
 
 Todas las pruebas ya están en un único archivo: `postman/EV-Charge-pilares.postman_collection.json`.
-Ese archivo trae las requests en orden y los tests que confirman cada daño.
+Ese archivo trae 7 requests en orden: una por cada violación más la preparación mínima.
 
 ### Opción A: Postman
 
@@ -41,18 +41,17 @@ Al terminar muestra una tabla con cuántos tests pasaron y cuáles fallaron.
 
 ### Cómo leer los resultados
 
-- Carpetas **EXP-01 a EXP-04**: un test en verde significa que **el daño se confirmó**. El nombre del test dice qué regla se rompe.
-- Tests **CONTROL** y carpeta **01**: reglas que **sí** se cumplen.
-- Cada carpeta empieza con `POST /reset`, así que puedes repetirla cuantas veces quieras.
+La colección tiene 7 llamadas: 3 de preparación y una por violación (la 6 confirma tres a la vez). Un test **DAÑO** en verde significa que el daño se confirmó; su nombre dice qué se esperaba. Si algún día se corrige la violación, ese test se pone en rojo. Se puede ejecutar muchas veces sin reiniciar, porque registrar de nuevo reemplaza los datos.
 
-| Carpeta | Pilar | Daño que se confirma |
-|---|---|---|
-| 01 | — | RF-01 a RF-06 y reglas que sí funcionan |
-| 02 EXP-01 | Abstracción | El cargador inalámbrico entrega de más y queda ocupado para siempre |
-| 03 EXP-02 | Encapsulamiento | Batería con 9999 kWh, capacidad negativa, sesión finalizada que se reactiva |
-| 04 EXP-03A | Herencia | El cargador DC acepta un vehículo TYPE2 y carga a 22 kW en vez de 100 kW |
-| 05 EXP-03B | Herencia (copia) | El inalámbrico supera la capacidad de la batería |
-| 06 EXP-04 | Polimorfismo | La tarifa `TIERED` o `night` cobra 0,00 sin error |
+| # | Llamada | Pilar | Daño que se confirma |
+|---|---|---|---|
+| 1-3 | Registrar vehículo V1 (TYPE2 e INDUCTIVE, 100 kW, 20/60 kWh), cargador DC1 (CCS2) y cargador inalámbrico W1 (7 kW) | — | Preparación |
+| 4 | `GET /chargers/DC1/compatibility/V1` | Herencia (EXP-03A) | El DC acepta un vehículo sin CCS2 porque hereda la lógica de conector de AC |
+| 5 | Iniciar sesión V1 en W1 con tarifa `TIERED` | — | Preparación |
+| 6 | Finalizar la sesión (30 min) | Abstracción (EXP-01) | Usa los 100 kW del vehículo e ignora el límite de 7 kW: 50 kWh en vez de 3,5 |
+| 6 | (misma llamada) | Herencia por copia (EXP-03B) | Entrega 50 kWh con solo 40 kWh libres en la batería |
+| 6 | (misma llamada) | Polimorfismo (EXP-04) | La tarifa `TIERED` cobra 0,00 sin error |
+| 7 | `PUT /vehicles/V1/battery` con capacidad -5 | Encapsulamiento (EXP-02) | La batería acepta una capacidad negativa |
 
 ## 4. Prueba manual paso a paso (Postman)
 
