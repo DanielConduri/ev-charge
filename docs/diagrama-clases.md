@@ -12,186 +12,186 @@ Las notas marcan dónde está cada violación.
 classDiagram
     direction LR
 
-    class ChargingService {
-        -Map~String,Vehicle~ vehicles
-        -Map~String,Object~ chargers
-        -Map~String,ChargingSession~ sessions
-        +registerCharger(type, id, connector, maxPowerKw, status) Object
-        +startSession(vehicleId, chargerId, tariff) ChargingSession
-        +finishSession(sessionId, minutes) ChargingSession
-        +isCompatible(Object charger, Vehicle v) boolean
-        -costOf(String tariff, energy) BigDecimal
-        -isOccupied(Object c) boolean
-        -setOccupied(Object c, boolean value)
+    class ServicioDeCarga {
+        -Map~String,Vehiculo~ vehiculos
+        -Map~String,Object~ cargadores
+        -Map~String,SesionDeCarga~ sesiones
+        +registrarCargador(type, id, conector, potenciaMaximaKw, estado) Object
+        +iniciarSesion(idVehiculo, idCargador, tarifa) SesionDeCarga
+        +finalizarSesion(idSesion, minutos) SesionDeCarga
+        +esCompatible(Object cargador, Vehiculo v) boolean
+        -calcularCosto(String tarifa, energia) BigDecimal
+        -estaOcupado(Object c) boolean
+        -marcarOcupado(Object c, boolean value)
     }
 
-    class ACCharger {
+    class CargadorLento {
         +String id
-        +ConnectorType connector
-        +BigDecimal maxPowerKw
-        +OperationalStatus status
-        +boolean occupied
-        +isCompatibleWith(Vehicle v) boolean
-        +effectivePowerKw(Vehicle v) BigDecimal
-        +limitEnergy(energy, Battery b) BigDecimal
-        +closeRelay()
-        +chargeUsingAC()
+        +TipoConector conector
+        +BigDecimal potenciaMaximaKw
+        +EstadoOperativo estado
+        +boolean ocupado
+        +esCompatibleCon(Vehiculo v) boolean
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
+        +limitarEnergia(energia, Bateria b) BigDecimal
+        +cerrarRele()
+        +cargarConCorrienteAlterna()
     }
 
-    class DCCharger {
-        +negotiateHandshake()
-        +chargeUsingAC() lanza UnsupportedOperationException
+    class CargadorRapido {
+        +negociarConexion()
+        +cargarConCorrienteAlterna() lanza UnsupportedOperationException
     }
 
-    class WirelessCharger {
+    class CargadorInalambrico {
         +String id
-        +ConnectorType connector
-        +BigDecimal maxPowerKw
-        +OperationalStatus status
-        +boolean occupied
-        +isCompatibleWith(Vehicle v) boolean
-        +effectivePowerKw(Vehicle v) BigDecimal
-        +limitEnergy(energy, Battery b) BigDecimal
-        +stopInduction()
+        +TipoConector conector
+        +BigDecimal potenciaMaximaKw
+        +EstadoOperativo estado
+        +boolean ocupado
+        +esCompatibleCon(Vehiculo v) boolean
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
+        +limitarEnergia(energia, Bateria b) BigDecimal
+        +detenerInduccion()
     }
 
-    class Vehicle {
+    class Vehiculo {
         +String id
-        +Battery battery
-        +List~ConnectorType~ connectors
-        +BigDecimal maxChargingPowerKw
+        +Bateria bateria
+        +List~TipoConector~ conectores
+        +BigDecimal potenciaMaximaVehiculoKw
     }
 
-    class Battery {
-        +BigDecimal capacityKWh
-        +BigDecimal currentEnergyKWh
+    class Bateria {
+        +BigDecimal capacidadKWh
+        +BigDecimal energiaActualKWh
     }
 
-    class ChargingSession {
+    class SesionDeCarga {
         +String id
-        +String vehicleId
-        +String chargerId
-        +String tariff
-        +SessionStatus status
-        +BigDecimal energyDeliveredKWh
-        +BigDecimal cost
+        +String idVehiculo
+        +String idCargador
+        +String tarifa
+        +EstadoSesion estado
+        +BigDecimal energiaEntregadaKWh
+        +BigDecimal costo
     }
 
-    ACCharger <|-- DCCharger : EXP-03A herencia sin es-un
-    ChargingService ..> ACCharger : instanceof
-    ChargingService ..> WirelessCharger : instanceof y cast
-    ChargingService o-- Vehicle
-    ChargingService o-- ChargingSession
-    Vehicle *-- Battery
+    CargadorLento <|-- CargadorRapido : EXP-03A herencia sin es-un
+    ServicioDeCarga ..> CargadorLento : instanceof
+    ServicioDeCarga ..> CargadorInalambrico : instanceof y cast
+    ServicioDeCarga o-- Vehiculo
+    ServicioDeCarga o-- SesionDeCarga
+    Vehiculo *-- Bateria
 
-    note for ChargingService "EXP-01 Abstracción: guarda cargadores como Object, usa instanceof y un else por defecto.<br>EXP-04 Polimorfismo: costOf decide la tarifa con if sobre un texto."
-    note for WirelessCharger "EXP-03B: copia de ACCharger sin herencia; limitEnergy conserva el bug (no limita)."
-    note for Battery "EXP-02 Encapsulamiento: campos públicos sin validación."
-    note for ChargingSession "EXP-02 Encapsulamiento: estado y energía públicos, sin métodos de transición."
+    note for ServicioDeCarga "EXP-01 Abstracción: guarda cargadores como Object, usa instanceof y un else por defecto.<br>EXP-04 Polimorfismo: calcularCosto decide la tarifa con if sobre un texto."
+    note for CargadorInalambrico "EXP-03B: copia de CargadorLento sin herencia; limitarEnergia conserva el bug (no limita)."
+    note for Bateria "EXP-02 Encapsulamiento: campos públicos sin validación."
+    note for SesionDeCarga "EXP-02 Encapsulamiento: estado y energía públicos, sin métodos de transición."
 ```
 
 ## 2. Diseño esperado
 
-El servicio depende solo de dos contratos, `Charger` y `TariffPolicy`. Agregar un cargador o una tarifa es crear una clase, sin tocar el servicio.
+El servicio depende solo de dos contratos, `Cargador` y `PoliticaDeTarifa`. Agregar un cargador o una tarifa es crear una clase, sin tocar el servicio.
 
 ```mermaid
 classDiagram
     direction LR
 
-    class ChargingService {
-        -Map~String,Vehicle~ vehicles
-        -Map~String,Charger~ chargers
-        -Map~String,ChargingSession~ sessions
-        +startSession(vehicleId, chargerId, TariffPolicy tariff) ChargingSession
-        +finishSession(sessionId, minutes) ChargingSession
+    class ServicioDeCarga {
+        -Map~String,Vehiculo~ vehiculos
+        -Map~String,Cargador~ cargadores
+        -Map~String,SesionDeCarga~ sesiones
+        +iniciarSesion(idVehiculo, idCargador, PoliticaDeTarifa tarifa) SesionDeCarga
+        +finalizarSesion(idSesion, minutos) SesionDeCarga
     }
 
-    class Charger {
+    class Cargador {
         <<abstract>>
         -String id
-        -ConnectorType connector
-        -BigDecimal maxPowerKw
-        -OperationalStatus status
-        -boolean occupied
-        +isCompatibleWith(Vehicle v) boolean
-        +effectivePowerKw(Vehicle v) BigDecimal
-        +limitEnergy(energy, Battery b) BigDecimal
-        +isAvailable() boolean
-        +occupy()
-        +release()
+        -TipoConector conector
+        -BigDecimal potenciaMaximaKw
+        -EstadoOperativo estado
+        -boolean ocupado
+        +esCompatibleCon(Vehiculo v) boolean
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
+        +limitarEnergia(energia, Bateria b) BigDecimal
+        +estaDisponible() boolean
+        +ocupar()
+        +liberar()
     }
 
-    class ACCharger {
-        +effectivePowerKw(Vehicle v) BigDecimal
+    class CargadorLento {
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
     }
-    class DCCharger {
-        +effectivePowerKw(Vehicle v) BigDecimal
+    class CargadorRapido {
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
     }
-    class WirelessCharger {
-        +effectivePowerKw(Vehicle v) BigDecimal
+    class CargadorInalambrico {
+        +potenciaEfectivaKw(Vehiculo v) BigDecimal
     }
 
-    class TariffPolicy {
+    class PoliticaDeTarifa {
         <<interface>>
-        +calculateCost(BigDecimal energyKWh) BigDecimal
+        +calcularCosto(BigDecimal energiaKWh) BigDecimal
     }
-    class FlatTariff
-    class NightTariff
-    class TieredTariff
+    class TarifaPlana
+    class TarifaNocturna
+    class TarifaPorTramos
 
-    class Vehicle {
+    class Vehiculo {
         -String id
-        -Battery battery
-        -Set~ConnectorType~ connectors
-        -BigDecimal maxChargingPowerKw
-        +freeCapacityKWh() BigDecimal
+        -Bateria bateria
+        -Set~TipoConector~ conectores
+        -BigDecimal potenciaMaximaVehiculoKw
+        +capacidadLibreKWh() BigDecimal
     }
 
-    class Battery {
-        -BigDecimal capacityKWh
-        -BigDecimal currentEnergyKWh
-        +Battery(capacity, current) valida 0 ≤ current ≤ capacity
-        +charge(BigDecimal energy)
-        +freeCapacityKWh() BigDecimal
+    class Bateria {
+        -BigDecimal capacidadKWh
+        -BigDecimal energiaActualKWh
+        +Bateria(capacidad, actual) valida 0 ≤ actual ≤ capacidad
+        +cargar(BigDecimal energia)
+        +capacidadLibreKWh() BigDecimal
     }
 
-    class ChargingSession {
+    class SesionDeCarga {
         -String id
-        -Vehicle vehicle
-        -Charger charger
-        -TariffPolicy tariff
-        -SessionStatus status
-        -BigDecimal energyDeliveredKWh
-        -BigDecimal cost
-        +finish(minutes)
-        +status() SessionStatus
+        -Vehiculo vehiculo
+        -Cargador cargador
+        -PoliticaDeTarifa tarifa
+        -EstadoSesion estado
+        -BigDecimal energiaEntregadaKWh
+        -BigDecimal costo
+        +finalizar(minutos)
+        +estado() EstadoSesion
     }
 
-    Charger <|-- ACCharger
-    Charger <|-- DCCharger
-    Charger <|-- WirelessCharger
-    TariffPolicy <|.. FlatTariff
-    TariffPolicy <|.. NightTariff
-    TariffPolicy <|.. TieredTariff
+    Cargador <|-- CargadorLento
+    Cargador <|-- CargadorRapido
+    Cargador <|-- CargadorInalambrico
+    PoliticaDeTarifa <|.. TarifaPlana
+    PoliticaDeTarifa <|.. TarifaNocturna
+    PoliticaDeTarifa <|.. TarifaPorTramos
 
-    ChargingService --> Charger : solo el contrato
-    ChargingService o-- Vehicle
-    ChargingService o-- ChargingSession
-    ChargingSession --> Charger
-    ChargingSession --> TariffPolicy : delega el costo
-    ChargingSession --> Vehicle
-    Vehicle *-- Battery
+    ServicioDeCarga --> Cargador : solo el contrato
+    ServicioDeCarga o-- Vehiculo
+    ServicioDeCarga o-- SesionDeCarga
+    SesionDeCarga --> Cargador
+    SesionDeCarga --> PoliticaDeTarifa : delega el costo
+    SesionDeCarga --> Vehiculo
+    Vehiculo *-- Bateria
 
-    note for Charger "Abstracción y herencia: lógica común (límite de energía, ocupar, liberar) en un solo lugar; cada hijo solo redefine lo propio."
-    note for TariffPolicy "Polimorfismo: cada tarifa calcula su costo; un tipo de tarifa desconocido no compila."
-    note for Battery "Encapsulamiento: campos privados; charge() rechaza energía fuera de rango."
+    note for Cargador "Abstracción y herencia: lógica común (límite de energía, ocupar, liberar) en un solo lugar; cada hijo solo redefine lo propio."
+    note for PoliticaDeTarifa "Polimorfismo: cada tarifa calcula su costo; un tipo de tarifa desconocido no compila."
+    note for Bateria "Encapsulamiento: campos privados; cargar() rechaza energía fuera de rango."
 ```
 
 ## 3. Qué cambia entre los dos diagramas
 
 | Pilar | Versión rota | Diseño esperado |
 |---|---|---|
-| Abstracción (EXP-01) | `ChargingService` guarda `Object` y pregunta el tipo con `instanceof` | `ChargingService` depende solo de `Charger` |
-| Encapsulamiento (EXP-02) | `Battery` y `ChargingSession` con campos públicos | Campos privados; `Battery.charge()` y `ChargingSession.finish()` custodian el estado |
-| Herencia (EXP-03A y 03B) | `DCCharger extends ACCharger`; `WirelessCharger` es una copia | Los tres cargadores extienden un `Charger` abstracto con la lógica común |
-| Polimorfismo (EXP-04) | La tarifa es un `String` y `costOf` usa `if` | `TariffPolicy` con una clase por tarifa; la sesión delega `calculateCost` |
+| Abstracción (EXP-01) | `ServicioDeCarga` guarda `Object` y pregunta el tipo con `instanceof` | `ServicioDeCarga` depende solo de `Cargador` |
+| Encapsulamiento (EXP-02) | `Bateria` y `SesionDeCarga` con campos públicos | Campos privados; `Bateria.cargar()` y `SesionDeCarga.finalizar()` custodian el estado |
+| Herencia (EXP-03A y 03B) | `CargadorRapido extends CargadorLento`; `CargadorInalambrico` es una copia | Los tres cargadores extienden un `Cargador` abstracto con la lógica común |
+| Polimorfismo (EXP-04) | La tarifa es un `String` y `calcularCosto` usa `if` | `PoliticaDeTarifa` con una clase por tarifa; la sesión delega `calcularCosto` |

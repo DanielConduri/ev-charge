@@ -4,11 +4,11 @@ API HTTP mínima, en Java 21 sin frameworks, que **viola a propósito los 4 pila
 
 | Pilar | Violación | Dónde |
 |---|---|---|
-| Abstracción (EXP-01) | No hay contrato `Charger`; el servicio usa `instanceof`, guarda los cargadores como `Object` y un tipo nuevo cae en un `else` | `ChargingService` |
-| Encapsulamiento (EXP-02) | Campos públicos y sin validación | `Battery`, `ChargingSession` |
-| Herencia (EXP-03A) | `DCCharger extends ACCharger` sin relación "es-un" | `DCCharger` |
-| Herencia (EXP-03B) | `WirelessCharger` es copia de `ACCharger` y conserva un bug ya corregido | `WirelessCharger` |
-| Polimorfismo (EXP-04) | El costo se decide con `if` sobre un texto | `ChargingService.costOf` |
+| Abstracción (EXP-01) | No hay contrato `Cargador`; el servicio usa `instanceof`, guarda los cargadores como `Object` y un tipo nuevo cae en un `else` | `ServicioDeCarga` |
+| Encapsulamiento (EXP-02) | Campos públicos y sin validación | `Bateria`, `SesionDeCarga` |
+| Herencia (EXP-03A) | `CargadorRapido extends CargadorLento` sin relación "es-un" | `CargadorRapido` |
+| Herencia (EXP-03B) | `CargadorInalambrico` es copia de `CargadorLento` y conserva un bug ya corregido | `CargadorInalambrico` |
+| Polimorfismo (EXP-04) | El costo se decide con `if` sobre un texto | `ServicioDeCarga.calcularCosto` |
 
 ## Cómo ejecutarla
 
@@ -26,15 +26,11 @@ Sin Maven también sirve `javac -d out src/main/java/evcharge/*.java` y `java -c
 
 | Método | Ruta | Requisito |
 |---|---|---|
-| POST | `/reset` | Reinicia el estado (para repetir pruebas) |
 | POST | `/vehicles` | RF-01 |
-| GET | `/vehicles/{id}` | Consulta |
 | POST | `/chargers` | RF-02 (`type`: `AC`, `DC` o `WIRELESS`) |
-| GET | `/chargers/{id}` | Consulta |
 | GET | `/chargers/{chargerId}/compatibility/{vehicleId}` | RF-03 |
 | POST | `/sessions` | RF-04 (`tariff`: texto, por ejemplo `FLAT` o `NIGHT`) |
 | POST | `/sessions/{id}/finish` | RF-05 y RF-06 (cuerpo: `{"minutes": 30}`) |
-| GET | `/sessions/{id}` | Consulta |
 | PUT | `/vehicles/{id}/battery` | Punto de prueba de EXP-02 |
 | PUT | `/sessions/{id}` | Punto de prueba de EXP-02 |
 | POST | `/chargers/{id}/charge-using-ac` | Punto de prueba de EXP-03A |

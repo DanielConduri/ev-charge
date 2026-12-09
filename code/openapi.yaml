@@ -24,19 +24,6 @@ tags:
     description: Endpoints que solo existen para demostrar las violaciones EXP-02 y EXP-03A
 
 paths:
-  /reset:
-    post:
-      tags: [Utilidades]
-      summary: Reinicia todo el estado en memoria
-      operationId: reset
-      responses:
-        '200':
-          description: Estado reiniciado
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Message' }
-              example: { message: Estado reiniciado }
-
   /vehicles:
     post:
       tags: [Vehículos]
@@ -50,8 +37,6 @@ paths:
             schema: { $ref: '#/components/schemas/Vehicle' }
             example:
               id: V1
-              brand: Kia
-              model: EV6
               capacityKWh: 60
               currentEnergyKWh: 10
               connectors: [CCS2]
@@ -63,21 +48,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Vehicle' }
         '400': { $ref: '#/components/responses/BadRequest' }
-
-  /vehicles/{vehicleId}:
-    get:
-      tags: [Vehículos]
-      summary: Consulta un vehículo
-      operationId: getVehicle
-      parameters:
-        - $ref: '#/components/parameters/VehicleId'
-      responses:
-        '200':
-          description: Vehículo
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Vehicle' }
-        '404': { $ref: '#/components/responses/NotFound' }
 
   /vehicles/{vehicleId}/battery:
     put:
@@ -132,21 +102,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: 'Tipo de cargador desconocido: SOLAR', rule: '-' }
-
-  /chargers/{chargerId}:
-    get:
-      tags: [Cargadores]
-      summary: Consulta un cargador
-      operationId: getCharger
-      parameters:
-        - $ref: '#/components/parameters/ChargerId'
-      responses:
-        '200':
-          description: Cargador
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Charger' }
-        '404': { $ref: '#/components/responses/NotFound' }
 
   /chargers/{chargerId}/compatibility/{vehicleId}:
     get:
@@ -235,19 +190,6 @@ paths:
               example: { error: El conector del cargador no es compatible con el vehículo, rule: RN-01 }
 
   /sessions/{sessionId}:
-    get:
-      tags: [Sesiones]
-      summary: Consulta una sesión
-      operationId: getSession
-      parameters:
-        - $ref: '#/components/parameters/SessionId'
-      responses:
-        '200':
-          description: Sesión
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Session' }
-        '404': { $ref: '#/components/responses/NotFound' }
     put:
       tags: [Puntos de prueba]
       summary: Sobrescribe el estado o la energía de la sesión sin validar (punto de prueba EXP-02)
@@ -368,11 +310,9 @@ components:
 
     Vehicle:
       type: object
-      required: [id, brand, model, capacityKWh, currentEnergyKWh, connectors, maxChargingPowerKw]
+      required: [id, capacityKWh, currentEnergyKWh, connectors, maxChargingPowerKw]
       properties:
         id: { type: string }
-        brand: { type: string }
-        model: { type: string }
         capacityKWh:
           type: number
           description: Capacidad de la batería. No se valida (debería ser ≥ 0, RN-04).

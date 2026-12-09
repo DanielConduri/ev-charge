@@ -47,6 +47,6 @@ Verificado el 8 de diciembre de 2026 (ver `trazabilidad.md`, sección 0).
 - [x] Por cada pilar, al menos un test DAÑO de Postman confirma una regla rota.
 - [x] ESC-01 a ESC-04 están documentados con la regla rota.
 - [x] Hay al menos un fallo silencioso demostrado (todos lo son, salvo `charge-using-ac`).
-- [x] Se midió el esfuerzo de agregar `WirelessCharger` y `NightTariff` (`experimentos.md`, sección 8).
+- [x] Se midió el esfuerzo de agregar `CargadorInalambrico` y `TarifaNocturna` (`experimentos.md`, sección 8).
 - [x] Hay conclusiones por pilar (`experimentos.md`, sección 10).
 - [x] Hay un diagrama de clases de la versión rota y del diseño esperado (`diagrama-clases.md`).

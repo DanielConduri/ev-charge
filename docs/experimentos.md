@@ -9,8 +9,8 @@ Hay una sola versión rota (el código de `code/`, que se empaqueta como `ev-cha
 | Exp. | Pilar violado | Defecto | Reglas rotas | Tipo de fallo |
 |---|---|---|---|---|
 | EXP-01 | Abstracción | El servicio conoce tipos concretos y orquesta detalles del cargador | RN-06, RN-14, INV-07 | Silencioso |
-| EXP-02 | Encapsulamiento | `Battery` y `ChargingSession` con estado público y sin validación | RN-02, RN-04, RN-05, RN-09, RN-13, INV-01 a INV-06 | Silencioso |
-| EXP-03 | Herencia | `DCCharger extends ACCharger` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-05, RN-06, RN-08, INV-01 | Silencioso y ruidoso |
+| EXP-02 | Encapsulamiento | `Bateria` y `SesionDeCarga` con estado público y sin validación | RN-02, RN-04, RN-05, RN-09, RN-13, INV-01 a INV-06 | Silencioso |
+| EXP-03 | Herencia | `CargadorRapido extends CargadorLento` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-05, RN-06, RN-08, INV-01 | Silencioso y ruidoso |
 | EXP-04 | Polimorfismo | Tarifas decididas con `if` sobre texto en vez de delegar | RN-10, INV-08 | Silencioso |
 
 ### 1.1 Diferencia entre EXP-01 y EXP-04
@@ -18,7 +18,7 @@ Hay una sola versión rota (el código de `code/`, que se empaqueta como `ev-cha
 | | EXP-01 Abstracción | EXP-04 Polimorfismo |
 |---|---|---|
 | ¿Qué falla? | El consumidor conoce tipos concretos y detalles internos | El consumidor pregunta una etiqueta en vez de delegar el cálculo |
-| Síntoma | `instanceof ACCharger`, llamadas a `closeRelay()` desde el servicio | `if (tariffType.equals("NIGHT"))` |
+| Síntoma | `instanceof CargadorLento`, llamadas a `cerrarRele()` desde el servicio | `if (tariffType.equals("NIGHT"))` |
 | Ámbito | Ciclo de vida y potencia del cargador | Cálculo del costo |
 
 ## 2. Metodología
@@ -37,7 +37,7 @@ Algunas reglas se rompen por más de un pilar. Cada escenario se diseñó para q
 |---|---|---|
 | RN-06 Potencia efectiva | EXP-01 (el `else` ignora el límite del inalámbrico) y EXP-03A (el DC hereda el tope de 22 kW) | ESC-01 usa solo un inalámbrico; ESC-03A usa solo un DC |
 | RN-05 / INV-01 Batería en rango | EXP-02 (escritura directa) y EXP-03B (la copia no limita la energía) | ESC-02 escribe el campo por la API; ESC-03B solo carga y compara AC contra inalámbrico |
-| `WirelessCharger` | EXP-01 (el servicio no lo libera) y EXP-03B (límite de energía sin corregir) | ESC-01 parte con la batería casi vacía, así que el límite no actúa; ESC-03B parte con 59 de 60 kWh |
+| `CargadorInalambrico` | EXP-01 (el servicio no lo libera) y EXP-03B (límite de energía sin corregir) | ESC-01 parte con la batería casi vacía, así que el límite no actúa; ESC-03B parte con 59 de 60 kWh |
 
 La colección de Postman actual junta varias violaciones en una sola llamada (la 6 confirma EXP-01, EXP-03B y EXP-04 con un inalámbrico, un vehículo de 20 de 60 kWh y tarifa `TIERED`), así que ahí cada pilar se distingue por el test y no por el escenario. Los escenarios ESC-01 a ESC-04 por separado se reprodujeron con la colección larga (commit `544720d`).
 
@@ -45,9 +45,9 @@ La colección de Postman actual junta varias violaciones en una sola llamada (la
 
 ## 3. EXP-01 — Violación de Abstracción
 
-**Diseño defectuoso:** en la versión rota no existe el contrato `Charger`. `ChargingService` guarda los cargadores como `Object`, usa `instanceof` y ejecuta pasos internos (`ac.closeRelay()`). La potencia efectiva se calcula en el servicio con una rama `instanceof ACCharger` y un `else` por defecto, y al finalizar solo libera los cargadores que entran en esa rama (AC, y DC por herencia).
+**Diseño defectuoso:** en la versión rota no existe el contrato `Cargador`. `ServicioDeCarga` guarda los cargadores como `Object`, usa `instanceof` y ejecuta pasos internos (`ac.cerrarRele()`). La potencia efectiva se calcula en el servicio con una rama `instanceof CargadorLento` y un `else` por defecto, y al finalizar solo libera los cargadores que entran en esa rama (AC, y DC por herencia).
 
-**ESC-01:** la potencia y la liberación solo contemplan la rama `ACCharger` (que incluye `DCCharger`); se usa `WirelessCharger` de 7 kW; vehículo de 7,4 kW; se inicia, se cargan 30 min y se finaliza.
+**ESC-01:** la potencia y la liberación solo contemplan la rama `CargadorLento` (que incluye `CargadorRapido`); se usa `CargadorInalambrico` de 7 kW; vehículo de 7,4 kW; se inicia, se cargan 30 min y se finaliza.
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
@@ -56,13 +56,13 @@ La colección de Postman actual junta varias violaciones en una sola llamada (la
 | Cargador tras finalizar | Libre | **Ocupado** |
 | Error | — | Ninguno |
 
-**Corrección:** interfaz `Charger` con `effectivePowerKw(vehicle)`, `occupy()` y `release()`; el servicio solo conoce el contrato.
-**Métricas:** archivos modificados para agregar `WirelessCharger`: esperado 1, obtenido 2 o más. `instanceof` en el servicio: esperado 0, obtenido 2 o más.
+**Corrección:** interfaz `Cargador` con `potenciaEfectivaKw(vehicle)`, `occupy()` y `release()`; el servicio solo conoce el contrato.
+**Métricas:** archivos modificados para agregar `CargadorInalambrico`: esperado 1, obtenido 2 o más. `instanceof` en el servicio: esperado 0, obtenido 2 o más.
 **Conclusión:** sin un contrato, cada variante nueva obliga a modificar al consumidor.
 
 ## 4. EXP-02 — Violación de Encapsulamiento
 
-**Diseño defectuoso:** en la versión rota, `Battery` con campos públicos (`capacityKWh`, `currentEnergyKWh`) y `ChargingSession` con `status` y `energyDeliveredKWh` públicos.
+**Diseño defectuoso:** en la versión rota, `Bateria` con campos públicos (`capacityKWh`, `currentEnergyKWh`) y `SesionDeCarga` con `status` y `energyDeliveredKWh` públicos.
 
 **ESC-02:** código externo hace `battery.currentEnergyKWh = 9999`, `battery.capacityKWh = -5`, `session.status = CARGANDO` sobre una sesión finalizada y `session.energyDeliveredKWh = -10`.
 
@@ -82,7 +82,7 @@ La colección de Postman actual junta varias violaciones en una sola llamada (la
 
 ### 5.1 Variante A — Herencia incorrecta (viola LSP)
 
-**Diseño defectuoso:** en la versión rota, `DCCharger extends ACCharger` solo para reutilizar código. `ACCharger.isCompatibleWith` acepta cualquier vehículo con `TYPE2` y `effectivePowerKw` limita la potencia a 22 kW; el DC hereda ambas reglas.
+**Diseño defectuoso:** en la versión rota, `CargadorRapido extends CargadorLento` solo para reutilizar código. `CargadorLento.esCompatibleCon` acepta cualquier vehículo con `TYPE2` y `potenciaEfectivaKw` limita la potencia a 22 kW; el DC hereda ambas reglas.
 
 **ESC-03A:** cargador DC de 150 kW (`CCS2`), vehículo de 100 kW; batería de 100 kWh con 10 kWh; 30 minutos.
 
@@ -90,22 +90,22 @@ La colección de Postman actual junta varias violaciones en una sola llamada (la
 |---|---|---|
 | Compatibilidad DC con vehículo `TYPE2` | Rechazada | **Aceptada** |
 | Potencia efectiva | 100 kW (50 kWh en 30 min) | **22 kW** (11 kWh) |
-| `chargeUsingAC()` heredado | No existe en DC | Lanza `UnsupportedOperationException` |
+| `cargarConCorrienteAlterna()` heredado | No existe en DC | Lanza `UnsupportedOperationException` |
 
-**Fallo:** silencioso (compatibilidad y potencia) y ruidoso (`chargeUsingAC()`).
+**Fallo:** silencioso (compatibilidad y potencia) y ruidoso (`cargarConCorrienteAlterna()`).
 
 ### 5.2 Variante B — Sin herencia, copy-paste
 
-**Diseño defectuoso:** en la versión rota, `WirelessCharger` es copia de `ACCharger` en vez de compartir código; la lógica del límite de energía está duplicada.
+**Diseño defectuoso:** en la versión rota, `CargadorInalambrico` es copia de `CargadorLento` en vez de compartir código; la lógica del límite de energía está duplicada.
 
-**ESC-03B:** se corrige el límite (RN-08) solo en `ACCharger`, y la copia en `WirelessCharger` conserva el error; se carga una batería de 59 de 60 kWh con cada tipo (AC e inalámbrico).
+**ESC-03B:** se corrige el límite (RN-08) solo en `CargadorLento`, y la copia en `CargadorInalambrico` conserva el error; se carga una batería de 59 de 60 kWh con cada tipo (AC e inalámbrico).
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
 | AC | 1 kWh | 1 kWh |
 | Inalámbrico | 1 kWh | **Supera la capacidad** |
 
-**Corrección:** `Charger` abstracto con la lógica común en un solo lugar; los hijos extienden solo si hay relación real de sustitución.
+**Corrección:** `Cargador` abstracto con la lógica común en un solo lugar; los hijos extienden solo si hay relación real de sustitución.
 **Métricas:** lugares a corregir por un mismo bug: esperado 1, obtenido 2 o más.
 **Conclusión:** la herencia sin "es-un" hereda reglas ajenas; sin herencia, las reglas duplicadas divergen.
 
@@ -127,7 +127,7 @@ else                                 cost = 0; // rama por defecto
 | Costo `"night"` en minúscula | Imposible (el tipo es un objeto) | **0,00 USD** |
 | Error | — | Ninguno |
 
-**Corrección:** `TariffPolicy.calculateCost(energy)`; el servicio delega.
+**Corrección:** `PoliticaDeTarifa.calcularCosto(energy)`; el servicio delega.
 **Métricas:** archivos tocados para agregar una tarifa: esperado 1, obtenido 2 o más. Ramas `if/else` por tipo: esperado 0, obtenido 3 o más.
 **Conclusión:** con etiquetas, el compilador no avisa cuando falta un caso. Es el fallo más grave: cobra cero sin avisar.
 
@@ -137,12 +137,12 @@ else                                 cost = 0; // rama por defecto
 
 ## 8. Esfuerzo de extensión
 
-Se agregan `WirelessCharger` y `NightTariff` en la versión rota, y se registra con `git diff`:
+Se agregan `CargadorInalambrico` y `TarifaNocturna` en la versión rota, y se registra con `git diff`:
 
 | Cambio | Archivos | Líneas | Condicionales tocados |
 |---|---|---|---|
-| Agregar `WirelessCharger` en la versión rota | 3 (1 nuevo y 2 modificados: `ChargingService` y `Api`) | 51 (42 en el archivo nuevo y 9 en los modificados) | 7 (1 `case`, 4 `instanceof` en el servicio, 1 `else` con conversión de tipo y 1 `instanceof` en `Api`) |
-| Agregar `NightTariff` en la versión rota | 1 (`ChargingService`) | 1 | 1 (otro `else if` sobre un texto) |
+| Agregar `CargadorInalambrico` en la versión rota | 3 (1 nuevo y 2 modificados: `ServicioDeCarga` y `Api`) | 51 (42 en el archivo nuevo y 9 en los modificados) | 7 (1 `case`, 4 `instanceof` en el servicio, 1 `else` con conversión de tipo y 1 `instanceof` en `Api`) |
+| Agregar `TarifaNocturna` en la versión rota | 1 (`ServicioDeCarga`) | 1 | 1 (otro `else if` sobre un texto) |
 | Con el diseño esperado (referencia) | 1 nuevo, 0 modificados | solo la clase nueva | 0 |
 
 Los números de la versión rota se contaron sobre el código actual, buscando las líneas que mencionan cada variante. Con el diseño esperado el servicio no cambia porque depende de un contrato.
@@ -156,9 +156,9 @@ Los números de la versión rota se contaron sobre el código actual, buscando l
 
 | Pilar | Qué se rompió | Por qué falla | Cómo lo evita el diseño esperado |
 |---|---|---|---|
-| Abstracción (EXP-01) | Un cargador inalámbrico de 7 kW entrega 3,7 kWh en vez de 3,5 y queda ocupado para siempre | El servicio conoce tipos concretos, guarda los cargadores como `Object` y cualquier tipo que no espera cae en un `else` | Un contrato `Charger` con potencia efectiva, ocupar y liberar; el servicio solo conoce el contrato |
+| Abstracción (EXP-01) | Un cargador inalámbrico de 7 kW entrega 3,7 kWh en vez de 3,5 y queda ocupado para siempre | El servicio conoce tipos concretos, guarda los cargadores como `Object` y cualquier tipo que no espera cae en un `else` | Un contrato `Cargador` con potencia efectiva, ocupar y liberar; el servicio solo conoce el contrato |
 | Encapsulamiento (EXP-02) | Batería con 9999 kWh o capacidad negativa, sesión finalizada que se reactiva y vuelve a cobrar | Los campos son públicos y nadie valida: las reglas dependen de la disciplina de cada llamador | Campos privados, constructor que valida y métodos como `charge()` y `finish()` que custodian el estado |
-| Herencia (EXP-03A y 03B) | El DC acepta un vehículo TYPE2 y carga a 22 kW en vez de 100; el inalámbrico supera la capacidad de la batería | Heredar sin relación "es-un" arrastra reglas ajenas; copiar código deja correcciones en un solo lugar | Un `Charger` abstracto con la lógica común una sola vez, o composición |
-| Polimorfismo (EXP-04) | Una tarifa `TIERED` o `night` cobra 0,00 USD sin error | La decisión se toma con `if` sobre un texto y el compilador no avisa cuando falta un caso | Una interfaz `TariffPolicy` con una clase por tarifa; el servicio delega |
+| Herencia (EXP-03A y 03B) | El DC acepta un vehículo TYPE2 y carga a 22 kW en vez de 100; el inalámbrico supera la capacidad de la batería | Heredar sin relación "es-un" arrastra reglas ajenas; copiar código deja correcciones en un solo lugar | Un `Cargador` abstracto con la lógica común una sola vez, o composición |
+| Polimorfismo (EXP-04) | Una tarifa `TIERED` o `night` cobra 0,00 USD sin error | La decisión se toma con `if` sobre un texto y el compilador no avisa cuando falta un caso | Una interfaz `PoliticaDeTarifa` con una clase por tarifa; el servicio delega |
 
 **Hallazgo común:** los cuatro fallos son silenciosos, salvo `charge-using-ac`. Ninguno lanza un error en el momento, y por eso solo los detectan las pruebas que revisan los resultados.

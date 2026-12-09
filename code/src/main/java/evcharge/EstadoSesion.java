@@ -1,6 +1,6 @@
 package evcharge;
 
 /** Estados de una sesión de carga. */
-public enum SessionStatus {
+public enum EstadoSesion {
     CARGANDO, FINALIZADA
 }

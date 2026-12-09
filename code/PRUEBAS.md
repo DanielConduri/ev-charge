@@ -57,12 +57,12 @@ La colección tiene 7 llamadas: 3 de preparación y una por violación (la 6 con
 
 En cada request: **Body → raw → JSON**.
 
-1. Reiniciar el estado: `POST http://localhost:8080/reset` (sin body)
+1. Arrancar la API de cero (si ya estaba corriendo, deténla y vuelve a arrancarla para borrar los datos)
 
 2. Registrar el vehículo (acepta 100 kW, tiene 10 de 60 kWh): `POST http://localhost:8080/vehicles`
 
    ```json
-   {"id":"V1","brand":"Kia","model":"EV6","capacityKWh":60,"currentEnergyKWh":10,"connectors":["CCS2"],"maxChargingPowerKw":100}
+   {"id":"V1","capacityKWh":60,"currentEnergyKWh":10,"connectors":["CCS2"],"maxChargingPowerKw":100}
    ```
 
 3. Registrar el cargador DC de 150 kW: `POST http://localhost:8080/chargers`
@@ -87,7 +87,7 @@ En cada request: **Body → raw → JSON**.
 
    Respuesta esperada: `"energyDeliveredKWh":11.000` y `"cost":0.00`.
 
-   - **EXP-03A (herencia):** lo correcto serían 50 kWh (100 kW × 0,5 h). Da 11 porque `DCCharger` hereda el tope de 22 kW de `ACCharger`.
+   - **EXP-03A (herencia):** lo correcto serían 50 kWh (100 kW × 0,5 h). Da 11 porque `CargadorRapido` hereda el tope de 22 kW de `CargadorLento`.
    - **EXP-04 (polimorfismo):** `TIERED` cobra 0,00 sin error. Con `"tariff":"FLAT"` cobraría 0,25 USD/kWh.
 
 ### Extras
@@ -103,17 +103,13 @@ En cada request: **Body → raw → JSON**.
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| POST | `/reset` | Borra todo el estado |
 | POST | `/vehicles` | Registra un vehículo (RF-01) |
-| GET | `/vehicles/{id}` | Consulta un vehículo |
 | PUT | `/vehicles/{id}/battery` | Sobrescribe la batería sin validar (EXP-02) |
 | POST | `/chargers` | Registra un cargador `AC`, `DC` o `WIRELESS` (RF-02) |
-| GET | `/chargers/{id}` | Consulta un cargador |
 | GET | `/chargers/{cid}/compatibility/{vid}` | Compatibilidad de conector (RF-03) |
 | POST | `/chargers/{id}/charge-using-ac` | Operación heredada que falla en DC (EXP-03A) |
 | POST | `/sessions` | Inicia una sesión (RF-04) |
 | POST | `/sessions/{id}/finish` | Finaliza, calcula energía y costo (RF-05, RF-06) |
-| GET | `/sessions/{id}` | Consulta una sesión |
 | PUT | `/sessions/{id}` | Sobrescribe la sesión sin validar (EXP-02) |
 
 Errores: `{"error": "mensaje", "rule": "RN-xx"}` con 400, 404, 409 o 422.

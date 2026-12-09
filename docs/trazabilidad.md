@@ -51,12 +51,12 @@ Colección: `code/postman/EV-Charge-pilares.postman_collection.json` (7 requests
 
 | Requisito | Reglas | Clase responsable | Prueba en Postman |
 |---|---|---|---|
-| RF-01 Registrar vehículo | RN-04, RN-05 | `Vehicle`, `Battery` | Llamada 1. Daño en la llamada 7 (capacidad −5) |
-| RF-02 Registrar cargador | — | `ACCharger`, `DCCharger`, `WirelessCharger` | Llamadas 2 y 3 |
-| RF-03 Consultar compatibilidad | RN-01 | `isCompatibleWith` de cada cargador | Llamada 4. Daño: el DC acepta un vehículo sin CCS2 |
-| RF-04 Iniciar sesión | RN-01, RN-02, RN-03, RN-15, RN-16 | `ChargingService` | Llamada 5. Los rechazos (RN-01, 02, 03, 15 y 16) solo están en la colección larga |
-| RF-05 Finalizar sesión | RN-06 a RN-10, RN-14 | `ChargingService`, `ChargingSession` | Llamada 6. Daños de abstracción, herencia por copia y polimorfismo |
-| RF-06 Bloquear sesión finalizada | RN-12, RN-13 | `ChargingSession` | Sin request en la colección de 7; está en la colección larga |
+| RF-01 Registrar vehículo | RN-04, RN-05 | `Vehiculo`, `Bateria` | Llamada 1. Daño en la llamada 7 (capacidad −5) |
+| RF-02 Registrar cargador | — | `CargadorLento`, `CargadorRapido`, `CargadorInalambrico` | Llamadas 2 y 3 |
+| RF-03 Consultar compatibilidad | RN-01 | `esCompatibleCon` de cada cargador | Llamada 4. Daño: el DC acepta un vehículo sin CCS2 |
+| RF-04 Iniciar sesión | RN-01, RN-02, RN-03, RN-15, RN-16 | `ServicioDeCarga` | Llamada 5. Los rechazos (RN-01, 02, 03, 15 y 16) solo están en la colección larga |
+| RF-05 Finalizar sesión | RN-06 a RN-10, RN-14 | `ServicioDeCarga`, `SesionDeCarga` | Llamada 6. Daños de abstracción, herencia por copia y polimorfismo |
+| RF-06 Bloquear sesión finalizada | RN-12, RN-13 | `SesionDeCarga` | Sin request en la colección de 7; está en la colección larga |
 
 ## 3. Violación → prueba que la confirma
 

@@ -103,14 +103,14 @@ Es el diseño que aplica bien los 4 pilares. No se implementa como versión apar
 
 | Concepto | Tipo | Responsabilidad | Pilar que lo pone a prueba |
 |---|---|---|---|
-| `Battery` | Objeto de valor | Guarda capacidad y energía; protege sus límites | Encapsulamiento |
-| `Vehicle` | Entidad | Identidad, batería, conectores, potencia máxima | — |
-| `Charger` | Abstracción | Contrato: conector, potencia, disponibilidad, potencia efectiva | Abstracción |
-| `ACCharger`, `DCCharger`, `WirelessCharger` | Implementaciones | Variantes de cargador | Herencia |
-| `TariffPolicy` | Interfaz (estrategia) | Calcula el costo de una energía | Polimorfismo |
-| `FlatTariff`, `NightTariff`, `TieredTariff` | Implementaciones | Variantes de tarifa | Polimorfismo |
-| `ChargingSession` | Entidad | Ciclo de vida, energía entregada, costo | Encapsulamiento |
-| `ChargingService` | Servicio | Coordina inicio y fin de la sesión | Abstracción |
+| `Bateria` | Objeto de valor | Guarda capacidad y energía; protege sus límites | Encapsulamiento |
+| `Vehiculo` | Entidad | Identidad, batería, conectores, potencia máxima | — |
+| `Cargador` | Abstracción | Contrato: conector, potencia, disponibilidad, potencia efectiva | Abstracción |
+| `CargadorLento`, `CargadorRapido`, `CargadorInalambrico` | Implementaciones | Variantes de cargador | Herencia |
+| `PoliticaDeTarifa` | Interfaz (estrategia) | Calcula el costo de una energía | Polimorfismo |
+| `TarifaPlana`, `TarifaNocturna`, `TarifaPorTramos` | Implementaciones | Variantes de tarifa | Polimorfismo |
+| `SesionDeCarga` | Entidad | Ciclo de vida, energía entregada, costo | Encapsulamiento |
+| `ServicioDeCarga` | Servicio | Coordina inicio y fin de la sesión | Abstracción |
 
 El diagrama de clases de la versión rota y del diseño esperado está en `diagrama-clases.md`.
 
@@ -143,7 +143,7 @@ Conectores (`TYPE2`, `CCS2`, `INDUCTIVE`) y estados se modelan con `enum`. Excep
 Potencia efectiva = min(potencia del vehículo, potencia del cargador)
 Energía del intervalo = potencia efectiva × (minutos / 60)
 Energía entregada = min(energía del intervalo, capacidad − energía actual)
-Costo = tarifa.calculateCost(energía entregada)
+Costo = tarifa.calcularCosto(energía entregada)
 ```
 
 **Ejemplo de referencia:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW; cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → potencia efectiva 7,4 kW → energía 3,7 kWh → costo 0,93 USD (0,925 redondeado).
@@ -154,14 +154,14 @@ Condiciones que se cumplen **siempre**. Cada una tiene una clase guardiana.
 
 | ID | Nombre | Invariante | Guardián | Regla |
 |---|---|---|---|---|
-| INV-01 | Batería en rango | `0 ≤ energía actual ≤ capacidad` | `Battery` | RN-05 |
-| INV-02 | Capacidad válida | `capacidad ≥ 0` | `Battery` | RN-04 |
-| INV-03 | Energía de sesión válida | `energía entregada ≥ 0` | `ChargingSession` | RN-09 |
-| INV-04 | Un cargador, una sesión | Un cargador no tiene más de una sesión `CARGANDO` | `Charger` + `ChargingService` | RN-02 |
-| INV-05 | Sesión activa, cargador ocupado | Una sesión `CARGANDO` tiene su cargador ocupado | `ChargingSession` | RN-02, RN-12 |
-| INV-06 | Finalizada no se reactiva | Una sesión `FINALIZADA` no vuelve a `CARGANDO` | `ChargingSession` | RN-13 |
-| INV-07 | Finalizada libera el cargador | Una sesión `FINALIZADA` tiene hora de fin y su cargador está libre | `ChargingSession` | RN-14 |
-| INV-08 | Costo coherente | `costo ≥ 0` y corresponde a la energía entregada y la tarifa | `ChargingSession` | RN-10 |
+| INV-01 | Batería en rango | `0 ≤ energía actual ≤ capacidad` | `Bateria` | RN-05 |
+| INV-02 | Capacidad válida | `capacidad ≥ 0` | `Bateria` | RN-04 |
+| INV-03 | Energía de sesión válida | `energía entregada ≥ 0` | `SesionDeCarga` | RN-09 |
+| INV-04 | Un cargador, una sesión | Un cargador no tiene más de una sesión `CARGANDO` | `Cargador` + `ServicioDeCarga` | RN-02 |
+| INV-05 | Sesión activa, cargador ocupado | Una sesión `CARGANDO` tiene su cargador ocupado | `SesionDeCarga` | RN-02, RN-12 |
+| INV-06 | Finalizada no se reactiva | Una sesión `FINALIZADA` no vuelve a `CARGANDO` | `SesionDeCarga` | RN-13 |
+| INV-07 | Finalizada libera el cargador | Una sesión `FINALIZADA` tiene hora de fin y su cargador está libre | `SesionDeCarga` | RN-14 |
+| INV-08 | Costo coherente | `costo ≥ 0` y corresponde a la energía entregada y la tarifa | `SesionDeCarga` | RN-10 |
 
 ## 8. Criterios de aceptación de la POC
 
