@@ -39,6 +39,8 @@ Algunas reglas se rompen por más de un pilar. Cada escenario se diseñó para q
 | RN-05 / INV-01 Batería en rango | EXP-02 (escritura directa) y EXP-03B (la copia no limita la energía) | ESC-02 escribe el campo por la API; ESC-03B solo carga y compara AC contra inalámbrico |
 | `WirelessCharger` | EXP-01 (el servicio no lo libera) y EXP-03B (límite de energía sin corregir) | ESC-01 parte con la batería casi vacía, así que el límite no actúa; ESC-03B parte con 59 de 60 kWh |
 
+La colección de Postman actual junta varias violaciones en una sola llamada (la 6 confirma EXP-01, EXP-03B y EXP-04 con un inalámbrico, un vehículo de 20 de 60 kWh y tarifa `TIERED`), así que ahí cada pilar se distingue por el test y no por el escenario. Los escenarios ESC-01 a ESC-04 por separado se reprodujeron con la colección larga (commit `544720d`).
+
 **Datos base:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW (`TYPE2`); cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → 3,7 kWh y 0,93 USD (0,925 redondeado).
 
 ## 3. EXP-01 — Violación de Abstracción
@@ -147,7 +149,7 @@ Los números de la versión rota se contaron sobre el código actual, buscando l
 
 ## 9. Entregables
 
-- La colección de Postman (`code/postman`) que ejecuta ESC-01 a ESC-04 y confirma cada daño.
+- La colección de Postman (`code/postman`, 7 requests) que confirma al menos un daño por pilar; los escenarios completos están en la colección larga del commit `544720d`.
 - Una página de conclusiones por pilar.
 
 ## 10. Conclusiones por pilar

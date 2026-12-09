@@ -79,8 +79,8 @@
 | **EXP / ESC** | Experimento / escenario con datos fijos | `experimentos.md` |
 | **Fallo ruidoso / silencioso** | Lanza error / da datos incorrectos sin avisar | RNF y experimentos |
 | **Prueba de API** | Petición HTTP con verificaciones automáticas de la respuesta | Colección de Postman en `code/postman` |
-| **Prueba positiva / negativa** | Lo válido funciona / lo inválido se rechaza | Carpeta 01 de Postman (controles y rechazos RN-xx) |
-| **Test DAÑO / CONTROL** | DAÑO en verde: el defecto se reprodujo. CONTROL en verde: la regla se cumple | Colección de Postman |
+| **Prueba positiva / negativa** | Lo válido funciona / lo inválido se rechaza | Controles y rechazos RN-xx de la colección larga (commit `544720d`) |
+| **Test DAÑO / CONTROL** | DAÑO en verde: el defecto se reprodujo. CONTROL en verde: la regla se cumple | DAÑO en la colección de 7; CONTROL en la colección larga |
 | **Caso límite** | Valor en el borde de lo permitido | Capacidad 0, batería llena |
 | **Marca de violación** | Comentario que señala dónde está cada violación en el código roto | `// VIOLACIÓN EXP-01` |
 | **Esfuerzo de extensión** | Archivos y líneas a tocar para agregar una variante | Experimentos, sección 8 |

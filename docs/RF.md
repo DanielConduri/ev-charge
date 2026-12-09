@@ -30,7 +30,7 @@ Para poder violar los cuatro pilares hace falta un dominio con variantes, estado
 |---|---|
 | Versión rota | Una sola versión que viola los cuatro pilares con cinco violaciones marcadas: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03A y EXP-03B herencia, EXP-04 polimorfismo |
 | Escenarios | ESC-01 a ESC-04 con datos fijos |
-| Pruebas | Colección de Postman (`code/postman`): tests **CONTROL** para las reglas que se cumplen y tests **DAÑO** que confirman cada violación (un test DAÑO en verde significa que el daño se reprodujo) |
+| Pruebas | Colección de Postman (`code/postman`): 7 requests con tests **DAÑO** que confirman las violaciones (un test DAÑO en verde significa que el daño se reprodujo); los controles de las reglas que se cumplen quedaron en la colección larga del historial de git |
 | Documentación | Experimentos, trazabilidad y conclusiones por pilar |
 
 ### 1.5 Criterios de éxito de la épica

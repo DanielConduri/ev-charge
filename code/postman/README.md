@@ -10,16 +10,14 @@
 
 ## Cómo leer los resultados
 
-- Carpetas **EXP-01 a EXP-04**: un test en **verde** significa que el **daño se confirmó**. El nombre del test dice qué regla se rompe y qué se esperaba (por ejemplo "DAÑO RN-10: cobra 0.00 USD sin avisar (esperado 0.93)"). Si algún día se corrige la violación, ese test se pone en rojo.
-- Los tests que empiezan con **CONTROL** y toda la carpeta **01** verifican reglas que **sí se cumplen** en la versión rota.
-- Cada carpeta empieza con `POST /reset`, así que se puede ejecutar completa muchas veces.
+La colección tiene 7 llamadas: 3 de preparación y una por violación (la 6 confirma tres a la vez). Un test **DAÑO** en verde significa que el daño se confirmó; su nombre dice qué se esperaba. Si algún día se corrige la violación, ese test se pone en rojo. Se puede ejecutar muchas veces sin reiniciar, porque registrar de nuevo reemplaza los datos.
 
-## Qué demuestra cada carpeta
-
-| Carpeta | Pilar | Daño que se confirma |
-|---|---|---|
-| 02 EXP-01 (ESC-01) | Abstracción | Cargador inalámbrico de 7 kW entrega 3,7 kWh en vez de 3,5 y queda ocupado para siempre |
-| 03 EXP-02 (ESC-02) | Encapsulamiento | Batería con 9999 kWh, capacidad negativa, sesión finalizada que se reactiva y vuelve a cobrar, energía negativa |
-| 04 EXP-03A (ESC-03A) | Herencia | DC acepta un vehículo TYPE2, carga a 22 kW en vez de 100 kW y hereda una operación que lanza error |
-| 05 EXP-03B (ESC-03B) | Herencia (copia) | El inalámbrico supera la capacidad de la batería; el AC sí la respeta |
-| 06 EXP-04 (ESC-04) | Polimorfismo | Tarifa `TIERED` o `night` cobra 0,00 USD sin ningún error |
+| # | Llamada | Pilar | Daño que se confirma |
+|---|---|---|---|
+| 1-3 | Registrar vehículo V1 (TYPE2 e INDUCTIVE, 100 kW, 20/60 kWh), cargador DC1 (CCS2) y cargador inalámbrico W1 (7 kW) | — | Preparación |
+| 4 | `GET /chargers/DC1/compatibility/V1` | Herencia (EXP-03A) | El DC acepta un vehículo sin CCS2 porque hereda la lógica de conector de AC |
+| 5 | Iniciar sesión V1 en W1 con tarifa `TIERED` | — | Preparación |
+| 6 | Finalizar la sesión (30 min) | Abstracción (EXP-01) | Usa los 100 kW del vehículo e ignora el límite de 7 kW: 50 kWh en vez de 3,5 |
+| 6 | (misma llamada) | Herencia por copia (EXP-03B) | Entrega 50 kWh con solo 40 kWh libres en la batería |
+| 6 | (misma llamada) | Polimorfismo (EXP-04) | La tarifa `TIERED` cobra 0,00 sin error |
+| 7 | `PUT /vehicles/V1/battery` con capacidad -5 | Encapsulamiento (EXP-02) | La batería acepta una capacidad negativa |

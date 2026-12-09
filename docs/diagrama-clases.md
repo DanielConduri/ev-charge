@@ -2,7 +2,7 @@
 
 **Versión:** 3.0
 
-Dos diagramas: la **versión rota** que está en `code/` y el **diseño esperado** de `RF.md` (sección 5), que no se implementa. Se escriben en Mermaid; GitHub, GitLab y VS Code (con una extensión de Mermaid) los muestran como imagen. También están exportados como imagen en `diagrama-version-rota.png` y `diagrama-diseno-esperado.png`.
+Dos diagramas: la **versión rota** que está en `code/` y el **diseño esperado** de `RF.md` (sección 5), que no se implementa. Se escriben en Mermaid; GitHub, GitLab y VS Code (con una extensión de Mermaid) los muestran como imagen.
 
 ## 1. Versión rota
 
