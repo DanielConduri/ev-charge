@@ -1,26 +1,113 @@
-# EV Charge — POC "Romper los pilares a propósito" (POO)
+# notif-poc · Mini POC A: romper los pilares de POO
 
-Mini POC de la formación: una aplicación pequeña que **viola a propósito los 4 pilares de la POO** (abstracción, encapsulamiento, herencia y polimorfismo) para observar qué regla de negocio falla, cuándo y por qué. El dominio es la carga de vehículos eléctricos.
+Sistema de notificaciones escrito **mal a propósito**. Cada pilar de la programación orientada a objetos se viola una vez (marcado con `// VIOLACIÓN` en el código) y `Main` muestra qué regla de negocio se rompe.
 
-## Contenido
+## Estructura del proyecto
 
-| Carpeta o archivo | Qué contiene |
-|---|---|
-| `docs/RF.md` | Épica, requisitos funcionales, modelo conceptual, reglas de negocio, invariantes y criterios de aceptación |
-| `docs/RNF.md` | Requisitos no funcionales, restricciones y supuestos |
-| `docs/experimentos.md` | Los cuatro experimentos (uno por pilar), esfuerzo de extensión y conclusiones |
-| `docs/trazabilidad.md` | Matriz de reglas rotas y relación requisito, clase y prueba |
-| `docs/glosario.md` | Términos del dominio, de POO y de pruebas |
-| `docs/diagrama-clases.md` | Diagrama de clases de la versión rota y del diseño esperado (Mermaid) |
-| `code/` | Versión rota en Java 21 con API HTTP (ver `code/README.md`) |
-| `code/postman/` | Colección de Postman que confirma cada daño (ver `code/postman/README.md`) |
-
-## Inicio rápido
-
-```bash
-cd code
-mvn clean package
-java -jar target/ev-charge-broken-1.0.0.jar
+```
+notif-poc/
+├── README.md                  Este archivo
+├── pom.xml                    Maven (sin dependencias)
+├── docs/
+│   ├── RF.md                  Épica, requisitos, reglas R1 a R5, criterios y diseño esperado
+│   ├── RNF.md                 Requisitos no funcionales
+│   ├── experimentos.md        EXP-01 a EXP-04: escenario, esperado y obtenido
+│   ├── trazabilidad.md        Regla, pilar, archivo y comprobación
+│   ├── glosario.md            Términos del dominio y de POO
+│   ├── diagrama-clases.md     Versión rota y diseño esperado (Mermaid)
+│   └── conclusiones.md        Qué aprendimos y esfuerzo de agregar un canal
+├── src/test/java/poc/
+│   └── Pruebas.java           9 pruebas automáticas (daño y control)
+└── src/main/java/poc/         Código de la versión rota
+    ├── Main.java              Ejecuta los 4 experimentos y muestra OK o ROTA
+    ├── Usuario.java           EXP-02
+    ├── Notificacion.java      EXP-02
+    ├── ServicioNotificaciones.java   EXP-01
+    ├── Email.java, Sms.java   EXP-03
+    ├── Push.java, WhatsApp.java
+    └── CalculadoraCostos.java EXP-04
 ```
 
-Luego importa la colección y el entorno de `code/postman` en Postman y ejecuta **Run collection**. Un test **DAÑO** en verde significa que el daño se confirmó.
+## Dominio
+
+- **Usuario:** nombre, suscrito, cuota mensual de envíos y envíos usados.
+- **Notificacion:** destinatario, mensaje, estado (`PENDIENTE`, `ENVIADA`, `ENTREGADA`, `FALLIDA`) y reintentos.
+- **Canales (variantes):** Email, SMS, Push y WhatsApp, cada uno con costo y límite de caracteres.
+
+| Canal | Costo | Límite |
+|---|---|---|
+| Email | 0.01 USD | 10.000 car. |
+| SMS | 0.05 USD | 160 car. |
+| Push | 0.00 USD | sin límite |
+| WhatsApp | 0.08 USD | sin límite |
+
+## Reglas de negocio
+
+1. **R1** No enviar a un usuario que canceló la suscripción.
+2. **R2** No superar la cuota mensual del usuario.
+3. **R3** No reenviar una notificación ya entregada.
+4. **R4** Un SMS tiene máximo 160 caracteres.
+5. **R5** El total de una campaña es la suma del costo de cada canal usado.
+
+## Pilar, violación y regla rota
+
+| Pilar | Violación | Regla rota | Dónde |
+|---|---|---|---|
+| Abstracción (EXP-01) | No hay concepto `Canal`: el servicio recibe `Object` y usa `instanceof`. WhatsApp cae en el `else` y se envía sin validar | R1: se envía WhatsApp a un usuario desuscrito | `ServicioNotificaciones.enviar` |
+| Encapsulamiento (EXP-02) | `estado`, `usadas` y `suscrito` son públicos y se escriben desde fuera | R2 y R3: con cuota 1 la misma notificación se entrega 2 veces | `Usuario`, `Notificacion` |
+| Herencia (EXP-03) | `Sms extends Email` solo para reutilizar `enviar()`, que valida con 10.000 caracteres | R4: se entrega un SMS de 300 caracteres | `Sms`, `Email.enviar` |
+| Polimorfismo (EXP-04) | El costo se decide con `if` sobre un texto; WhatsApp no está y vale 0 | R5: campaña esperada 0.22, calculada 0.06 | `CalculadoraCostos.costo` |
+
+Detalle en [`docs/experimentos.md`](docs/experimentos.md) y [`docs/trazabilidad.md`](docs/trazabilidad.md). Diagramas en [`docs/diagrama-clases.md`](docs/diagrama-clases.md).
+
+## Cómo ejecutar (Java 11 o superior)
+
+```bash
+mvn -q compile exec:java
+```
+
+Sin Maven:
+
+```bash
+javac -encoding UTF-8 -d out src/main/java/poc/*.java
+java -cp out poc.Main
+```
+
+## Pruebas automáticas
+
+Sin librerías externas. Una prueba en verde `[OK]` marca daño confirmado; las `CONTROL` confirman una regla que sí se cumple.
+
+```bash
+javac -encoding UTF-8 -d out src/main/java/poc/*.java src/test/java/poc/Pruebas.java
+java -cp out poc.Pruebas
+```
+
+Termina con código 1 si alguna prueba falla.
+
+## Salida esperada de `Main`
+
+```
+=== POC A: pilares de POO violados en un sistema de notificaciones ===
+
+--- 1. ABSTRACCION | R1: no enviar a un usuario desuscrito ---
+   -> EMAIL rechazado: usuario desuscrito
+   -> WHATSAPP enviado a Ana
+   [OK  ] Email a desuscrita
+   [ROTA] WhatsApp a desuscrita
+
+--- 2. ENCAPSULAMIENTO | R2: no superar la cuota / R3: no reenviar una entregada ---
+   -> EMAIL enviado a Beto (10 car.)
+   -> EMAIL enviado a Beto (10 car.)
+   [ROTA] Entregas con cuota=1 (enviados=2)
+   [ROTA] La misma notificacion se entrego una sola vez
+
+--- 3. HERENCIA | R4: SMS maximo 160 caracteres ---
+   -> SMS enviado a Caro (300 car.)
+   [ROTA] SMS de 300 caracteres rechazado
+
+--- 4. POLIMORFISMO | R5: total de campana = suma del costo por canal ---
+   esperado=0.22 obtenido=0.06
+   [ROTA] Total de campana correcto
+```
+
+Que cada regla tenga al menos una comprobación `ROTA` es el resultado buscado: muestra que cada violación tiene consecuencias reales.
