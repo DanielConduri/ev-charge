@@ -17,6 +17,18 @@
         <artifactId>exec-maven-plugin</artifactId>
         <version>3.5.0</version>
         <configuration><mainClass>poc.Main</mainClass></configuration>
+        <executions>
+          <!-- "mvn test" compila y ejecuta las pruebas automaticas (poc.Pruebas) -->
+          <execution>
+            <id>pruebas</id>
+            <phase>test</phase>
+            <goals><goal>java</goal></goals>
+            <configuration>
+              <mainClass>poc.Pruebas</mainClass>
+              <classpathScope>test</classpathScope>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>
