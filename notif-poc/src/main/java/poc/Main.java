@@ -42,16 +42,26 @@ public class Main {
 
         verificar("Entregas con cuota=1 (enviados=" + enviados + ")", enviados <= beto.cuotaMensual);
         verificar("La misma notificacion se entrego una sola vez", enviados == 1);
+
+        // INV-02: una notificación entregada no deja de estar entregada.
+        Usuario eva = new Usuario("Eva", 10);
+        Notificacion factura = new Notificacion(eva, "Tu recibo");
+        email.enviar(factura);
+        email.enviar(factura);                 // el reenvío se rechaza bien (R3)...
+        verificar("Tras rechazar el reenvio sigue ENTREGADA (estado=" + factura.estado + ")",
+                "ENTREGADA".equals(factura.estado));   // ...pero el canal le cambió el estado
     }
 
     // R4: un SMS tiene máximo 160 caracteres.
     static void herencia() {
         titulo("3. HERENCIA", "R4: SMS maximo 160 caracteres");
         Usuario caro = new Usuario("Caro", 10);
-        String largo = "x".repeat(300);
-        Notificacion n = new Notificacion(caro, largo);
-        servicio.enviar(new Sms(), n);
-        verificar("SMS de 300 caracteres rechazado", !"ENTREGADA".equals(n.estado));
+        Sms sms = new Sms();
+        Notificacion n = new Notificacion(caro, "x".repeat(120));   // SMS válido: 120 <= 160
+        servicio.enviar(sms, n);
+        int salieron = sms.componer(n).length();                    // incluye el pie heredado de Email
+        verificar("SMS valido de 120 car. se entrega", "ENTREGADA".equals(n.estado));
+        verificar("SMS entregado con <=160 car. (salieron " + salieron + ")", salieron <= 160);
     }
 
     // R5: el total de una campaña es la suma del costo de cada canal usado.

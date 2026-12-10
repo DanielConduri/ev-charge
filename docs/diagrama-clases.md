@@ -20,8 +20,10 @@ classDiagram
     }
     class Email {
         +enviar(Notificacion) boolean
+        +componer(Notificacion) String
         +nombre() String
         #limiteCaracteres() int
+        #pieDeBaja() String
     }
     class Sms {
         +nombre() String
@@ -43,6 +45,7 @@ classDiagram
     note for ServicioNotificaciones "EXP-01 Abstracción: recibe Object y usa instanceof; WhatsApp cae en el else sin validar."
     note for Usuario "EXP-02 Encapsulamiento: campos públicos."
     note for Notificacion "EXP-02 Encapsulamiento: estado público."
+    note for Sms "EXP-03 Herencia: hereda pieDeBaja(); un SMS de 120 sale con 165."
     note for CalculadoraCostos "EXP-04 Polimorfismo: if sobre un texto; falta WHATSAPP."
 ```
 

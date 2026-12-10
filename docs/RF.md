@@ -68,7 +68,7 @@ Cada criterio corresponde a una comprobación de `Main`. En la versión rota, **
 |---|---|---|---|
 | CA-01 | Enviar por WhatsApp a un usuario desuscrito | Se rechaza | R1 |
 | CA-02 | Usuario con cuota 1 envía la misma notificación dos veces | Solo se entrega una vez | R2, R3 |
-| CA-03 | Enviar un SMS de 300 caracteres | Se rechaza | R4 |
+| CA-03 | Enviar un SMS válido de 120 caracteres | Sale con 120 caracteres (nunca más de 160) | R4 |
 | CA-04 | Campaña con Email, SMS y dos WhatsApp | Total 0.22 USD | R5 |
 
 ## 7. Diseño esperado (descrito, no implementado)
@@ -76,5 +76,5 @@ Cada criterio corresponde a una comprobación de `Main`. En la versión rota, **
 - Una interfaz `Canal` con `nombre()`, `costo()` y `limiteCaracteres()`; los cuatro canales la implementan.
 - `ServicioNotificaciones` recibe un `Canal` y aplica **todas** las reglas en un solo lugar, sin `instanceof`.
 - `Usuario` y `Notificacion` con campos privados y métodos que protegen las reglas (por ejemplo `consumirCuota()` y `marcarEntregada()`).
-- `Sms` implementa `Canal` y no hereda de `Email`.
+- `Sms` implementa `Canal` y no hereda de `Email`, así que no recibe el pie de baja propio del correo.
 - `CalculadoraCostos` suma `canal.costo()`; un canal nuevo trae su propio costo.

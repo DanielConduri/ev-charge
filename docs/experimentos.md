@@ -7,8 +7,8 @@ Cada experimento tiene una violación, un escenario, lo esperado y lo obtenido. 
 | ID | Pilar | Qué se rompe a propósito | Regla rota |
 |---|---|---|---|
 | EXP-01 | Abstracción | No existe el concepto `Canal`: el servicio recibe `Object` y usa `instanceof` | R1 |
-| EXP-02 | Encapsulamiento | `estado`, `usadas` y `suscrito` son campos públicos | R2 y R3 |
-| EXP-03 | Herencia | `Sms extends Email` solo para reutilizar `enviar()` | R4 |
+| EXP-02 | Encapsulamiento | `estado`, `usadas` y `suscrito` son campos públicos; `Email.fallar` sobrescribe el estado | R2 y R3 (INV-02) |
+| EXP-03 | Herencia | `Sms extends Email` solo para reutilizar `enviar()`; hereda el pie de baja del email | R4 |
 | EXP-04 | Polimorfismo | El costo se decide con `if` sobre un texto, no con `canal.costo()` | R5 |
 
 ## EXP-01 · Abstracción
@@ -39,19 +39,28 @@ Cada experimento tiene una violación, un escenario, lo esperado y lo obtenido. 
 
 **Por qué falla:** nadie protege el estado; las reglas dependen de que cada llamador se porte bien.
 
-**Diseño esperado:** campos privados con métodos como `consumirCuota()` y `marcarEntregada()`, que rechazan lo inválido.
+**Segundo escenario (INV-02):** Eva recibe una notificación y se intenta reenviar. El reenvío se rechaza bien (R3), pero `Email.fallar` escribe `n.estado = "FALLIDA"` sin mirar el estado anterior.
+
+| | Esperado | Obtenido |
+|---|---|---|
+| Estado tras rechazar el reenvío (INV-02) | ENTREGADA | **FALLIDA** |
+
+**Por qué falla:** como `Notificacion` no controla sus transiciones, cualquier clase la cambia a su gusto, incluso el propio canal y sin mala intención. Una notificación que sí llegó al usuario queda registrada como fallida.
+
+**Diseño esperado:** campos privados con métodos como `consumirCuota()`, `marcarEntregada()` y `marcarFallida()`, que rechazan lo inválido (por ejemplo, `marcarFallida()` no hace nada si ya está entregada).
 
 ## EXP-03 · Herencia
 
-**Violación:** `Sms extends Email` solo para reutilizar `enviar()`. Un SMS no es un Email. `Sms` redefine `limiteCaracteres()` en 160, pero `Email.enviar()` valida con un 10.000 fijo y nunca llama a ese método.
+**Violación:** `Sms extends Email` solo para reutilizar `enviar()`. Un SMS no es un Email. `Email.enviar()` valida con `limiteCaracteres()`, que `Sms` redefine en 160, así que el límite sí se respeta. Pero `Email.enviar()` también agrega `pieDeBaja()` (unos 45 caracteres), un requisito que solo tiene sentido en un correo, y `Sms` lo hereda sin pedirlo.
 
-**Escenario:** se envía un SMS de 300 caracteres.
+**Escenario:** se envía un SMS válido de 120 caracteres.
 
 | | Esperado (R4) | Obtenido |
 |---|---|---|
-| SMS de 300 caracteres | Rechazado | **Entregado** |
+| SMS de 120 caracteres | Se entrega con 120 | Se entrega con **165** |
+| SMS de 300 caracteres (control) | Rechazado | Rechazado |
 
-**Por qué falla:** el hijo hereda la validación del padre, con su límite, y la regla propia del SMS no se aplica.
+**Por qué falla:** el hijo hereda todo el comportamiento del padre, no solo lo que le sirve. Nada en `Sms` está mal y aun así rompe R4: el error viene de la relación "es un", no de un número mal escrito. Si mañana Email agrega otra cosa propia del correo, el SMS también la heredará.
 
 **Diseño esperado:** `Sms` y `Email` implementan `Canal` y cada uno aplica su propio límite.
 
