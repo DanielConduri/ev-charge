@@ -1,50 +1,55 @@
-# notif-poc — Trazabilidad
+# Notif POC · Trazabilidad
 
-**Versión:** 4.0
+## 1. Reglas, violaciones y comprobaciones
 
-Leyenda: ✅ la regla se cumple · ❌ la regla se incumple. Comprobado con la salida de `poc.Main`.
+| Regla | Pilar violado | Experimento | Dónde está la violación | Comprobación en `Main` | Resultado |
+|---|---|---|---|---|---|
+| R1 No enviar a un desuscrito | Abstracción | EXP-01 | `ServicioNotificaciones.enviar` (rama `else`) | `abstraccion()` | ROTA con WhatsApp; Email y Push sí la cumplen |
+| R2 No superar la cuota | Encapsulamiento | EXP-02 | `Usuario.usadas` público | `encapsulamiento()` | ROTA |
+| R3 No reenviar una entregada | Encapsulamiento | EXP-02 | `Notificacion.estado` público | `encapsulamiento()` | ROTA |
+| R4 SMS máximo 160 caracteres | Herencia | EXP-03 | `Sms extends Email`, `Email.enviar` | `herencia()` | ROTA |
+| R5 Total = suma de costos | Polimorfismo | EXP-04 | `CalculadoraCostos.costo` | `polimorfismo()` | ROTA |
 
-## 1. Matriz de la versión rota
+**Resultado:** las cinco reglas quedan incumplidas y cada pilar rompe al menos una.
 
-| Regla / Invariante | ¿Se cumple en la versión rota? | Pilar(es) que la rompen | Evidencia en `Main` |
+## 2. Requisitos y criterios
+
+| Criterio | Regla | Experimento | RF relacionado |
 |---|---|---|---|
-| RN-01 Solo suscritos | ❌ | Abstracción | `[ROTA] WhatsApp a desuscrita` (Email a desuscrita: `[OK]`) |
-| RN-02 Cuota mensual | ❌ | Encapsulamiento | `[ROTA] Entregas con cuota=1 (enviados=2)` |
-| RN-03 No reenviar entregada | ❌ | Encapsulamiento | `[ROTA] La misma notificacion se entrego una sola vez` |
-| RN-04 Límite de SMS | ❌ | Herencia | `[ROTA] SMS de 300 caracteres rechazado` |
-| RN-05 Costo de campaña | ❌ | Polimorfismo | `[ROTA] Total de campana correcto` (esperado 0,22, obtenido 0,06) |
-| INV-01 Cuota respetada | ❌ | Encapsulamiento | Igual que RN-02 |
-| INV-02 Entregada es final | ❌ | Encapsulamiento | Igual que RN-03 |
-| INV-03 Entregada a suscrito | ❌ | Abstracción | Igual que RN-01 |
-| INV-04 Mensaje dentro del límite | ❌ | Herencia | Igual que RN-04 |
-| INV-05 Costo coherente | ❌ | Polimorfismo | Igual que RN-05 |
+| CA-01 | R1 | EXP-01 | RF-03 |
+| CA-02 | R2, R3 | EXP-02 | RF-03, RF-04 |
+| CA-03 | R4 | EXP-03 | RF-03 |
+| CA-04 | R5 | EXP-04 | RF-05 |
 
-Cada pilar aparece al menos una vez en la tercera columna y cada regla falla por un solo pilar, así que las violaciones no se mezclan (REST-06). Las reglas que se cumplen en algún canal (RN-01 con Email) sirven de control: la regla está bien escrita, pero la violación la deja sin efecto en otro camino.
+## 3. Reglas e invariantes
 
-## 2. Requisito → clase → verificación
-
-| Requisito | Reglas | Clase responsable | Verificación en `Main` |
-|---|---|---|---|
-| RF-01 Registrar usuario | RN-02 | `Usuario` | Todos los escenarios crean su usuario (`new Usuario(nombre, cuota)`) |
-| RF-02 Cancelar suscripción | RN-01 | `Usuario` | `abstraccion()`: `ana.suscrito = false` |
-| RF-03 Crear notificación | RN-03 | `Notificacion` | Todos los escenarios (`new Notificacion(destinatario, mensaje)`) |
-| RF-04 Enviar notificación | RN-01 a RN-04 | `ServicioNotificaciones`, `Email`, `Sms`, `Push`, `WhatsApp` | `abstraccion()`, `encapsulamiento()`, `herencia()` |
-| RF-05 Calcular costo de campaña | RN-05 | `CalculadoraCostos` | `polimorfismo()` |
-
-## 3. Violación → escenario que la confirma
-
-| Violación | Marca en el código | Reglas rotas | Escenario |
-|---|---|---|---|
-| EXP-01 Abstracción | `ServicioNotificaciones.enviar` | RN-01, INV-03 | ESC-01 · `Main.abstraccion()` |
-| EXP-02 Encapsulamiento | `Usuario`, `Notificacion` | RN-02, RN-03, INV-01, INV-02 | ESC-02 · `Main.encapsulamiento()` |
-| EXP-03 Herencia | `Sms` | RN-04, INV-04 | ESC-03 · `Main.herencia()` |
-| EXP-04 Polimorfismo | `CalculadoraCostos.costo` | RN-05, INV-05 | ESC-04 · `Main.polimorfismo()` |
-
-## 4. Criterio de aceptación → escenario
-
-| Criterio | Escenario | Resultado en la versión rota |
+| Invariante | Regla | Se rompe en |
 |---|---|---|
-| CA-01 Rechazar envío a desuscrito | ESC-01 | Email `[OK]`, WhatsApp `[ROTA]` |
-| CA-02 Una entrega con cuota 1 | ESC-02 | `[ROTA]` |
-| CA-03 Rechazar SMS de 300 caracteres | ESC-03 | `[ROTA]` |
-| CA-04 Campaña de 0,22 USD | ESC-04 | `[ROTA]` |
+| INV-01 Envíos usados no superan la cuota | R2 | EXP-02 |
+| INV-02 Entregada no vuelve a pendiente | R3 | EXP-02 |
+| INV-03 Costo único por canal | R5 | EXP-04 |
+
+## 4. Pruebas automáticas (`Pruebas.java`)
+
+| Prueba | Tipo | Regla | Experimento |
+|---|---|---|---|
+| WhatsApp se entrega a un desuscrito | Daño | R1 | EXP-01 |
+| Email rechaza a un desuscrito | Control | R1 | EXP-01 |
+| Push no revisa la cuota | Daño | R2 | EXP-01 |
+| Campos públicos permiten reenviar con cuota 1 | Daño | R2, R3 | EXP-02 |
+| Sin tocar los campos, el segundo envío se rechaza | Control | R2, R3 | EXP-02 |
+| SMS de 300 caracteres se entrega | Daño | R4 | EXP-03 |
+| Email de más de 10.000 caracteres se rechaza | Control | R4 | EXP-03 |
+| Campaña con WhatsApp da 0.06 y no 0.22 | Daño | R5 | EXP-04 |
+| Campaña sin WhatsApp se calcula bien | Control | R5 | EXP-04 |
+
+Hallazgo que apareció al probar: Push tampoco respeta la cuota (R2), porque su rama del servicio solo copió la regla R1.
+
+## 5. Archivos por pilar
+
+| Pilar | Archivos |
+|---|---|
+| Abstracción | `ServicioNotificaciones.java`, `WhatsApp.java`, `Push.java` |
+| Encapsulamiento | `Usuario.java`, `Notificacion.java` |
+| Herencia | `Email.java`, `Sms.java` |
+| Polimorfismo | `CalculadoraCostos.java` |

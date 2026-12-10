@@ -1,49 +1,20 @@
-# notif-poc — Requisitos no funcionales, restricciones y supuestos
+# Notif POC · Requisitos no funcionales
 
-**Versión:** 4.0 · Java 11+ · Maven
+| ID | Requisito | Cómo se comprueba |
+|---|---|---|
+| RNF-01 | **Reproducible:** se compila y ejecuta con Java 11 o superior y un solo comando | `mvn -q compile exec:java` o `javac` y `java` (ver `README.md`) |
+| RNF-02 | **Sin dependencias externas:** solo la biblioteca estándar de Java | `pom.xml` sin dependencias |
+| RNF-03 | **Salida estable:** cada ejecución imprime el mismo resultado | Se ejecuta dos veces y se compara |
+| RNF-04 | **Violaciones visibles:** cada violación está marcada con `// VIOLACIÓN` y dice el pilar y la regla que rompe | Búsqueda de `VIOLACIÓN` en `src/` |
+| RNF-05 | **Código fácil de leer:** nombres en español, una clase por archivo y sin lógica ajena a los pilares | Revisión de código |
+| RNF-06 | **Documentación alineada:** reglas, experimentos y trazabilidad usan los mismos identificadores (R1 a R5, EXP-01 a EXP-04) | Revisión cruzada de `docs/` |
+| RNF-07 | **Resultado claro:** `Main` muestra `OK` o `ROTA` por cada regla | Salida de `Main` |
+| RNF-08 | **Verificable:** pruebas automáticas que confirman cada daño y controles que confirman las reglas que sí se cumplen | `java -cp out poc.Pruebas` termina con 9 pruebas en verde |
 
-Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no **qué hace**. Cada uno es medible.
+## Lista de verificación
 
-## 1. Requisitos no funcionales
-
-| ID | Categoría | Requisito | Cómo se mide |
-|---|---|---|---|
-| RNF-01 | Repetibilidad | La misma ejecución da siempre la misma salida. Sin reloj del sistema, aleatoriedad ni `Thread.sleep`. | Ejecutar `poc.Main` 3 veces da la misma salida |
-| RNF-02 | Verificabilidad | Cada escenario imprime la regla que comprueba y el resultado `[OK]` o `[ROTA]`. | La salida de `Main` tiene una línea de verificación por regla |
-| RNF-03 | Cobertura | Cada regla de negocio y cada violación de pilar tiene al menos una verificación en `Main`. | La trazabilidad lista el método de `Main` de cada regla y de cada violación |
-| RNF-04 | Aislamiento | Cada escenario crea sus propios usuarios y notificaciones; ninguno depende del estado de otro. | Comentar un método de `Main` no cambia el resultado de los demás |
-| RNF-05 | Reproducibilidad | Otra persona compila y ejecuta con un solo comando. | `mvn -q compile exec:java` termina bien con JDK 11 o superior |
-| RNF-06 | Portabilidad | Funciona en Windows, Linux y macOS, con o sin Maven. | `javac -encoding UTF-8 -d out src/main/java/poc/*.java` y `java -cp out poc.Main` |
-| RNF-07 | Rendimiento | La ejecución completa termina en menos de 2 segundos. | Tiempo de `java -cp out poc.Main` |
-| RNF-08 | Legibilidad | Nombres de código y documentación en español, convenciones de Java. | Revisión de código |
-
-## 2. Restricciones
-
-| ID | Restricción |
-|---|---|
-| REST-01 | Java 11 o superior (`maven.compiler.release` = 11), Maven con un solo módulo |
-| REST-02 | Sin dependencias externas; solo el plugin `exec-maven-plugin` para ejecutar |
-| REST-03 | Sin API, pantalla web ni móvil; se ejecuta por consola |
-| REST-04 | Datos solo en memoria |
-| REST-05 | Sin servicios externos ni internet; los canales no envían nada real |
-| REST-06 | La versión rota contiene exactamente cuatro violaciones, una por pilar, cada una marcada con un comentario `// VIOLACIÓN (pilar)`; las verificaciones de `Main` describen el comportamiento esperado, no el defectuoso |
-| REST-07 | Moneda: dólares estadounidenses (USD) |
-
-## 3. Supuestos
-
-- Un envío exitoso entrega la notificación de inmediato (no hay confirmación asíncrona).
-- La cuota cuenta envíos entregados, no intentos.
-- El límite de caracteres se mide con `String.length()`.
-- Los costos son fijos por canal y no dependen del largo del mensaje.
-- El reinicio mensual de la cuota no se modela.
-
-## 4. Definición de terminado
-
-- [x] Compila y ejecuta con `javac` / `java` (comprobado con JDK 17).
-- [ ] `mvn -q compile exec:java` termina bien con JDK 11 o superior (pendiente de comprobar con Maven).
-- [x] Existe una versión rota con una violación por cada uno de los 4 pilares.
-- [x] Por cada pilar, al menos una verificación de `Main` muestra `[ROTA]`.
-- [x] ESC-01 a ESC-04 están documentados con la regla rota.
-- [x] Hay al menos un fallo silencioso demostrado.
-- [x] Se analizó el esfuerzo de agregar el canal WhatsApp.
-- [x] Hay conclusiones por pilar.
+- [x] RNF-01: la POC compila y corre con `javac` en Java 11 o superior.
+- [x] RNF-02: no hay dependencias.
+- [x] RNF-04: las violaciones están marcadas en `Usuario`, `Notificacion`, `ServicioNotificaciones`, `Sms` y `CalculadoraCostos`.
+- [x] RNF-07: `Main` imprime `[OK]` o `[ROTA]` por regla.
+- [x] RNF-08: 9 pruebas pasan (5 de daño y 4 de control).

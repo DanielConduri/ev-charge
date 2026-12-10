@@ -1,20 +1,45 @@
 # notif-poc · Mini POC A: romper los pilares de POO
 
-Sistema de notificaciones. Cada pilar de POO se viola una vez
-(marcado con `// VIOLACIÓN` en el código) y `Main` muestra qué regla de negocio se rompe.
+Sistema de notificaciones escrito **mal a propósito**. Cada pilar de la programación orientada a objetos se viola una vez (marcado con `// VIOLACIÓN` en el código) y `Main` muestra qué regla de negocio se rompe.
+
+## Estructura del proyecto
+
+```
+notif-poc/
+├── README.md                  Este archivo
+├── pom.xml                    Maven (sin dependencias)
+├── docs/
+│   ├── RF.md                  Épica, requisitos, reglas R1 a R5, criterios y diseño esperado
+│   ├── RNF.md                 Requisitos no funcionales
+│   ├── experimentos.md        EXP-01 a EXP-04: escenario, esperado y obtenido
+│   ├── trazabilidad.md        Regla, pilar, archivo y comprobación
+│   ├── glosario.md            Términos del dominio y de POO
+│   ├── diagrama-clases.md     Versión rota y diseño esperado (Mermaid)
+│   └── conclusiones.md        Qué aprendimos y esfuerzo de agregar un canal
+├── src/test/java/poc/
+│   └── Pruebas.java           9 pruebas automáticas (daño y control)
+└── src/main/java/poc/         Código de la versión rota
+    ├── Main.java              Ejecuta los 4 experimentos y muestra OK o ROTA
+    ├── Usuario.java           EXP-02
+    ├── Notificacion.java      EXP-02
+    ├── ServicioNotificaciones.java   EXP-01
+    ├── Email.java, Sms.java   EXP-03
+    ├── Push.java, WhatsApp.java
+    └── CalculadoraCostos.java EXP-04
+```
 
 ## Dominio
 
-- **Usuario**: nombre, suscrito, cuota mensual de envíos y envíos usados.
-- **Notificacion**: destinatario, mensaje, estado (`PENDIENTE → ENVIADA → ENTREGADA / FALLIDA`) y reintentos.
-- **Canales (variantes)**: Email, SMS, Push, WhatsApp, cada uno con costo y límite de caracteres.
+- **Usuario:** nombre, suscrito, cuota mensual de envíos y envíos usados.
+- **Notificacion:** destinatario, mensaje, estado (`PENDIENTE`, `ENVIADA`, `ENTREGADA`, `FALLIDA`) y reintentos.
+- **Canales (variantes):** Email, SMS, Push y WhatsApp, cada uno con costo y límite de caracteres.
 
-| Canal    | Costo  | Límite        |
-|----------|--------|---------------|
-| Email    | $0.01  | 10.000 car.   |
-| SMS      | $0.05  | 160 car.      |
-| Push     | $0.00  | —             |
-| WhatsApp | $0.08  | —             |
+| Canal | Costo | Límite |
+|---|---|---|
+| Email | 0.01 USD | 10.000 car. |
+| SMS | 0.05 USD | 160 car. |
+| Push | 0.00 USD | sin límite |
+| WhatsApp | 0.08 USD | sin límite |
 
 ## Reglas de negocio
 
@@ -24,55 +49,18 @@ Sistema de notificaciones. Cada pilar de POO se viola una vez
 4. **R4** Un SMS tiene máximo 160 caracteres.
 5. **R5** El total de una campaña es la suma del costo de cada canal usado.
 
-## Pilar → violación → regla rota
+## Pilar, violación y regla rota
 
 | Pilar | Violación | Regla rota | Dónde |
 |---|---|---|---|
-| Abstracción | No hay concepto `Canal`: el servicio recibe `Object` y usa `instanceof`. WhatsApp no tiene rama y cae en el `else`, que envía sin validar. | **R1**: se envía WhatsApp a un usuario desuscrito. | `ServicioNotificaciones.enviar` |
-| Encapsulamiento | `estado`, `usadas` y `suscrito` son públicos. Desde fuera se hace `n.estado = "PENDIENTE"` y `usadas = 0`. | **R2** y **R3**: con cuota 1 la misma notificación se entrega 2 veces. | `Usuario`, `Notificacion`, uso en `Main.encapsulamiento` |
-| Herencia | `Sms extends Email` solo para reutilizar `enviar()`. `Email.enviar` valida con su límite fijo de 10.000. | **R4**: se entrega un SMS de 300 caracteres. | `Sms`, `Email.enviar` |
-| Polimorfismo | El costo se decide con `if` sobre el texto del canal en lugar de `canal.costo()`. WhatsApp no está en la lista y vale 0. | **R5**: campaña esperada $0.22, calculada $0.06. | `CalculadoraCostos.costo` |
+| Abstracción (EXP-01) | No hay concepto `Canal`: el servicio recibe `Object` y usa `instanceof`. WhatsApp cae en el `else` y se envía sin validar | R1: se envía WhatsApp a un usuario desuscrito | `ServicioNotificaciones.enviar` |
+| Encapsulamiento (EXP-02) | `estado`, `usadas` y `suscrito` son públicos y se escriben desde fuera | R2 y R3: con cuota 1 la misma notificación se entrega 2 veces | `Usuario`, `Notificacion` |
+| Herencia (EXP-03) | `Sms extends Email` solo para reutilizar `enviar()`, que valida con 10.000 caracteres | R4: se entrega un SMS de 300 caracteres | `Sms`, `Email.enviar` |
+| Polimorfismo (EXP-04) | El costo se decide con `if` sobre un texto; WhatsApp no está y vale 0 | R5: campaña esperada 0.22, calculada 0.06 | `CalculadoraCostos.costo` |
 
-## Diagrama de clases
+Detalle en [`docs/experimentos.md`](docs/experimentos.md) y [`docs/trazabilidad.md`](docs/trazabilidad.md). Diagramas en [`docs/diagrama-clases.md`](docs/diagrama-clases.md).
 
-```mermaid
-classDiagram
-    class Usuario {
-        +String nombre
-        +boolean suscrito
-        +int cuotaMensual
-        +int usadas
-    }
-    class Notificacion {
-        +String estado
-        +int reintentos
-        +Usuario destinatario
-        +String mensaje
-    }
-    class Email {
-        +enviar(Notificacion) boolean
-        +nombre() String
-        #limiteCaracteres() int
-    }
-    class Sms {
-        +nombre() String
-        #limiteCaracteres() int
-    }
-    class Push { +notificar(Notificacion) }
-    class WhatsApp { +mandar(Notificacion) }
-    class ServicioNotificaciones { +enviar(Object, Notificacion) }
-    class CalculadoraCostos {
-        +costo(String) double
-        +totalCampana(List~String~) double
-    }
-    Email <|-- Sms : herencia forzada
-    Notificacion --> Usuario
-    ServicioNotificaciones ..> Email : instanceof
-    ServicioNotificaciones ..> Push : instanceof
-    ServicioNotificaciones ..> WhatsApp : cast en else
-```
-
-## Cómo ejecutar (Java 11+)
+## Cómo ejecutar (Java 11 o superior)
 
 ```bash
 mvn -q compile exec:java
@@ -85,7 +73,18 @@ javac -encoding UTF-8 -d out src/main/java/poc/*.java
 java -cp out poc.Main
 ```
 
-## Salida real
+## Pruebas automáticas
+
+Sin librerías externas. Una prueba en verde `[OK]` marca daño confirmado; las `CONTROL` confirman una regla que sí se cumple.
+
+```bash
+javac -encoding UTF-8 -d out src/main/java/poc/*.java src/test/java/poc/Pruebas.java
+java -cp out poc.Pruebas
+```
+
+Termina con código 1 si alguna prueba falla.
+
+## Salida esperada de `Main`
 
 ```
 === POC A: pilares de POO violados en un sistema de notificaciones ===
@@ -110,3 +109,5 @@ java -cp out poc.Main
    esperado=0.22 obtenido=0.06
    [ROTA] Total de campana correcto
 ```
+
+Que cada regla tenga al menos una comprobación `ROTA` es el resultado buscado: muestra que cada violación tiene consecuencias reales.
