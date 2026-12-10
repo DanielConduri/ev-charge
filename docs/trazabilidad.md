@@ -1,58 +1,50 @@
-# EV Charge — Trazabilidad
+# notif-poc — Trazabilidad
 
-**Versión:** 3.0
+**Versión:** 4.0
 
-Leyenda: ✅ la regla se cumple · ❌ la regla se incumple. Es una **predicción**: al implementar se comprueba con las pruebas.
+Leyenda: ✅ la regla se cumple · ❌ la regla se incumple. Comprobado con la salida de `poc.Main`.
 
-## 1. Matriz esperada de la versión rota
+## 1. Matriz de la versión rota
 
-| Regla / Invariante | ¿Se cumple en la versión rota? | Pilar(es) que la rompen |
-|---|---|---|
-| RN-01 Conector compatible | ❌ | Herencia |
-| RN-02 Un cargador, una sesión | ✅ | — |
-| RN-03 Cargador operativo y libre | ✅ | — |
-| RN-04 Capacidad no negativa | ❌ | Encapsulamiento |
-| RN-05 Energía dentro de límites | ❌ | Encapsulamiento, Herencia |
-| RN-06 Potencia efectiva | ❌ | Abstracción, Herencia |
-| RN-07 Energía del intervalo | ✅ | — |
-| RN-08 Límite por espacio libre | ❌ | Herencia |
-| RN-09 Energía de sesión válida | ❌ | Encapsulamiento |
-| RN-10 Costo de la sesión | ❌ | Polimorfismo |
-| RN-11 Tarifa no negativa | ✅ | — |
-| RN-12 Carga solo si está cargando | ✅ | — |
-| RN-13 Sesión finalizada es final | ❌ | Encapsulamiento |
-| RN-14 Liberar cargador | ❌ | Abstracción |
-| RN-15 Referencias existentes | ✅ | — |
-| RN-16 Batería con espacio | ✅ | — |
-| INV-01 Batería en rango | ❌ | Encapsulamiento, Herencia |
-| INV-03 Energía de sesión válida | ❌ | Encapsulamiento |
-| INV-06 Finalizada no se reactiva | ❌ | Encapsulamiento |
-| INV-07 Finalizada libera el cargador | ❌ | Abstracción |
-| INV-08 Costo coherente | ❌ | Polimorfismo |
-
-Predicción: la versión rota incumple 14 de 21 reglas e invariantes, y que cada pilar aparezca al menos una vez en la última columna. Si una regla falla por un pilar que no le corresponde, las violaciones se están mezclando (REST-06).
-
-## 2. Requisito → clase → prueba de Postman
-
-Colección: `code/postman/EV-Charge-pilares.postman_collection.json`.
-
-| Requisito | Reglas | Clase responsable | Prueba en Postman |
+| Regla / Invariante | ¿Se cumple en la versión rota? | Pilar(es) que la rompen | Evidencia en `Main` |
 |---|---|---|---|
-| RF-01 Registrar vehículo | RN-04, RN-05 | `Vehicle`, `Battery` | Carpeta 01: "RF-01 Registrar vehículo". Daño en carpeta 03 (capacidad -5 y 9999 kWh) |
-| RF-02 Registrar cargador | — | `ACCharger`, `DCCharger`, `WirelessCharger` | Carpeta 01: "RF-02 Registrar cargador AC" y "fuera de servicio" |
-| RF-03 Consultar compatibilidad | RN-01 | `isCompatibleWith` de cada cargador | Carpeta 01: compatibilidad AC. Daño en carpeta 04 (DC acepta TYPE2) |
-| RF-04 Iniciar sesión | RN-01, RN-02, RN-03, RN-15, RN-16 | `ChargingService` | Carpeta 01: "RF-04 Iniciar sesión válida" y los rechazos RN-01, RN-02, RN-03, RN-15 y RN-16 |
-| RF-05 Finalizar sesión | RN-06 a RN-10, RN-14 | `ChargingService`, `ChargingSession` | Carpeta 01: "RF-05 Finalizar sesión" (CA-02 y CA-03). Daños en carpetas 02, 04, 05 y 06 |
-| RF-06 Bloquear sesión finalizada | RN-12, RN-13 | `ChargingSession` | Carpeta 01: "RF-06 Rechaza finalizar de nuevo". Daño en carpeta 03 (sesión reactivada) |
+| RN-01 Solo suscritos | ❌ | Abstracción | `[ROTA] WhatsApp a desuscrita` (Email a desuscrita: `[OK]`) |
+| RN-02 Cuota mensual | ❌ | Encapsulamiento | `[ROTA] Entregas con cuota=1 (enviados=2)` |
+| RN-03 No reenviar entregada | ❌ | Encapsulamiento | `[ROTA] La misma notificacion se entrego una sola vez` |
+| RN-04 Límite de SMS | ❌ | Herencia | `[ROTA] SMS de 300 caracteres rechazado` |
+| RN-05 Costo de campaña | ❌ | Polimorfismo | `[ROTA] Total de campana correcto` (esperado 0,22, obtenido 0,06) |
+| INV-01 Cuota respetada | ❌ | Encapsulamiento | Igual que RN-02 |
+| INV-02 Entregada es final | ❌ | Encapsulamiento | Igual que RN-03 |
+| INV-03 Entregada a suscrito | ❌ | Abstracción | Igual que RN-01 |
+| INV-04 Mensaje dentro del límite | ❌ | Herencia | Igual que RN-04 |
+| INV-05 Costo coherente | ❌ | Polimorfismo | Igual que RN-05 |
 
-## 3. Violación → prueba que la confirma
+Cada pilar aparece al menos una vez en la tercera columna y cada regla falla por un solo pilar, así que las violaciones no se mezclan (REST-06). Las reglas que se cumplen en algún canal (RN-01 con Email) sirven de control: la regla está bien escrita, pero la violación la deja sin efecto en otro camino.
 
-| Violación | Reglas rotas | Carpeta de Postman |
+## 2. Requisito → clase → verificación
+
+| Requisito | Reglas | Clase responsable | Verificación en `Main` |
+|---|---|---|---|
+| RF-01 Registrar usuario | RN-02 | `Usuario` | Todos los escenarios crean su usuario (`new Usuario(nombre, cuota)`) |
+| RF-02 Cancelar suscripción | RN-01 | `Usuario` | `abstraccion()`: `ana.suscrito = false` |
+| RF-03 Crear notificación | RN-03 | `Notificacion` | Todos los escenarios (`new Notificacion(destinatario, mensaje)`) |
+| RF-04 Enviar notificación | RN-01 a RN-04 | `ServicioNotificaciones`, `Email`, `Sms`, `Push`, `WhatsApp` | `abstraccion()`, `encapsulamiento()`, `herencia()` |
+| RF-05 Calcular costo de campaña | RN-05 | `CalculadoraCostos` | `polimorfismo()` |
+
+## 3. Violación → escenario que la confirma
+
+| Violación | Marca en el código | Reglas rotas | Escenario |
+|---|---|---|---|
+| EXP-01 Abstracción | `ServicioNotificaciones.enviar` | RN-01, INV-03 | ESC-01 · `Main.abstraccion()` |
+| EXP-02 Encapsulamiento | `Usuario`, `Notificacion` | RN-02, RN-03, INV-01, INV-02 | ESC-02 · `Main.encapsulamiento()` |
+| EXP-03 Herencia | `Sms` | RN-04, INV-04 | ESC-03 · `Main.herencia()` |
+| EXP-04 Polimorfismo | `CalculadoraCostos.costo` | RN-05, INV-05 | ESC-04 · `Main.polimorfismo()` |
+
+## 4. Criterio de aceptación → escenario
+
+| Criterio | Escenario | Resultado en la versión rota |
 |---|---|---|
-| EXP-01 Abstracción | RN-06, RN-14, INV-07 | 02 EXP-01 |
-| EXP-02 Encapsulamiento | RN-04, RN-05, RN-09, RN-13, INV-01, INV-03, INV-06 | 03 EXP-02 |
-| EXP-03A Herencia incorrecta | RN-01, RN-06 | 04 EXP-03A |
-| EXP-03B Copy-paste | RN-05, RN-08, INV-01 | 05 EXP-03B |
-| EXP-04 Polimorfismo | RN-10, INV-08 | 06 EXP-04 |
-
-Las reglas que no aparecen en una violación (RN-02, 03, 07, 11, 12, 15 y 16) se mantienen y las verifican los controles de la carpeta 01.
+| CA-01 Rechazar envío a desuscrito | ESC-01 | Email `[OK]`, WhatsApp `[ROTA]` |
+| CA-02 Una entrega con cuota 1 | ESC-02 | `[ROTA]` |
+| CA-03 Rechazar SMS de 300 caracteres | ESC-03 | `[ROTA]` |
+| CA-04 Campaña de 0,22 USD | ESC-04 | `[ROTA]` |

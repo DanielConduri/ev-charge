@@ -1,7 +1,7 @@
-# EV Charge — Requisitos funcionales, reglas e invariantes
+# notif-poc — Requisitos funcionales, reglas e invariantes
 
-**Proyecto:** EV Charge — POC "Romper los pilares a propósito" (POO)
-**Versión:** 3.0 · **Plataforma:** Java 21 · Maven · Postman
+**Proyecto:** notif-poc — Mini POC A "Romper los pilares a propósito" (POO)
+**Versión:** 4.0 · **Plataforma:** Java 11+ · Maven · ejecución por consola
 
 ---
 
@@ -9,93 +9,91 @@
 
 ### 1.1 Contexto
 
-Esta es la segunda mini POC de la formación: construir una aplicación pequeña que **viole intencionalmente los pilares de un paradigma de programación** para observar qué falla, cuándo falla y por qué. Se eligió la **POC A, Programación Orientada a Objetos**, cuyos pilares son abstracción, encapsulamiento, herencia y polimorfismo.
+Esta mini POC construye una aplicación pequeña que **viola intencionalmente los pilares de la Programación Orientada a Objetos** para observar qué falla, cuándo falla y por qué. Los pilares son abstracción, encapsulamiento, herencia y polimorfismo.
 
-Para poder violar los cuatro pilares hace falta un dominio con variantes, estado que cambia y cálculos. Se eligió la **carga de vehículos eléctricos**: una estación tiene cargadores de distintos tipos (AC, DC e inalámbrico), los vehículos tienen una batería que se llena con el tiempo y cada sesión de carga se cobra con una tarifa.
+Para poder violar los cuatro pilares hace falta un dominio con variantes, estado que cambia y cálculos. Se eligió un **sistema de notificaciones**: un usuario tiene una suscripción y una cuota mensual de envíos, cada notificación pasa por estados, y se envía por distintos canales (Email, SMS, Push y WhatsApp), cada uno con su costo y su límite de caracteres.
 
 ### 1.2 Historia de usuario
 
-**Como** estudiante de ingeniería de software, **quiero** construir un sistema que administra vehículos, cargadores y sesiones de carga, y romper a propósito cada pilar de la POO, **para** demostrar con pruebas qué regla de negocio se incumple en cada violación y entender por qué el diseño esperado la previene.
+**Como** estudiante de ingeniería de software, **quiero** construir un sistema que envía notificaciones por varios canales y romper a propósito cada pilar de la POO, **para** demostrar con un escenario ejecutable qué regla de negocio se incumple en cada violación y entender por qué el diseño esperado la previene.
 
 ### 1.3 Objetivos
 
-1. Modelar un dominio con reglas de negocio que protejan el estado (batería, sesión, cargador).
-2. Construir **una versión rota** que viole los **cuatro pilares de la POO** (abstracción, encapsulamiento, herencia y polimorfismo).
-3. Reproducir el fallo de cada pilar con un escenario de datos fijos y una prueba automática que describe el comportamiento esperado y falla en la versión rota.
+1. Modelar un dominio con reglas de negocio que protejan el estado (suscripción, cuota, estado de la notificación).
+2. Construir **una versión rota** que viole los **cuatro pilares de la POO**, una vez cada uno.
+3. Reproducir el fallo de cada pilar con un escenario de datos fijos en `Main`, que imprime `[OK]` si la regla se cumple y `[ROTA]` si se incumple.
 4. Distinguir los fallos **ruidosos** (lanzan error) de los **silenciosos** (dan datos incorrectos sin avisar).
 
 ### 1.4 Qué se construye
 
 | Pieza | Descripción |
 |---|---|
-| Versión rota | Una sola versión con cuatro violaciones: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03 herencia, EXP-04 polimorfismo |
-| Escenarios | ESC-01 a ESC-04 con datos fijos |
-| Pruebas | Pruebas automáticas de cada regla, que describen el comportamiento esperado y fallan donde la versión rota viola un pilar |
+| Versión rota | Paquete `poc` con cuatro violaciones marcadas con `// VIOLACIÓN`: EXP-01 abstracción, EXP-02 encapsulamiento, EXP-03 herencia, EXP-04 polimorfismo |
+| Escenarios | ESC-01 a ESC-04 con datos fijos, uno por método de `Main` |
+| Verificación | `Main.verificar(...)` compara el resultado con la regla y lo marca `[OK]` o `[ROTA]` |
 | Documentación | Experimentos, trazabilidad y conclusiones por pilar |
 
 ### 1.5 Criterios de éxito de la épica
 
-- La versión rota incumple, por cada pilar violado, al menos una regla de negocio, demostrado por una prueba que falla.
+- La versión rota incumple, por cada pilar violado, al menos una regla de negocio, y `Main` lo muestra con `[ROTA]`.
 - Existe al menos un fallo silencioso documentado.
 - Se puede explicar, para cada pilar, qué se rompió, por qué y cómo lo evita el diseño esperado.
 
 ### 1.6 Qué no es esta POC
 
-No es una estación de carga completa. El dominio es el medio y los experimentos son el resultado, así que todo requisito existe para darle reglas al dominio o para poder ejecutar los experimentos.
+No es un sistema de notificaciones real. No se envían correos, SMS ni mensajes: el envío se simula imprimiendo en consola. El dominio es el medio y los experimentos son el resultado.
 
 ### 1.7 Cumplimiento del enunciado
 
 | Exigencia del enunciado | Cómo se cumple |
 |---|---|
-| Entidades con variantes o tipos | Cargadores AC, DC e inalámbrico; tarifas plana, nocturna y por tramos |
-| Estado que cambia con el tiempo | Energía de la batería, estado de la sesión, ocupación del cargador |
-| Cálculos de datos | Potencia efectiva, energía suministrada, costo |
-| Al menos 3 reglas de negocio | 16 reglas (sección 6) |
+| Entidades con variantes o tipos | Canales Email, SMS, Push y WhatsApp |
+| Estado que cambia con el tiempo | Estado de la notificación, envíos usados del usuario, suscripción, reintentos |
+| Cálculos de datos | Costo por canal y total de una campaña |
+| Al menos 3 reglas de negocio | 5 reglas (sección 6) |
 | Violar los 4 pilares | Experimentos EXP-01 a EXP-04 |
 | Mostrar el fallo de cada violación | Escenarios ESC-01 a ESC-04 con la regla rota |
 
 ## 2. Alcance
 
-**Incluido:** dominio en memoria (vehículos, baterías, cargadores, sesiones, tarifas), una versión rota que viola los 4 pilares, escenarios reproducibles, una API HTTP mínima y una colección de Postman (`code/postman`) que confirma los daños.
+**Incluido:** dominio en memoria (usuarios, notificaciones, canales, costos), una versión rota que viola los 4 pilares y un programa de consola (`poc.Main`) que ejecuta los escenarios.
 
-**Excluido:** pantalla web o móvil, base de datos, hardware real, pagos, usuarios y autenticación, concurrencia, reservas por fecha y hora, cancelación de sesiones, historial de sesiones.
-
-> "Disponible" significa que el cargador no tiene una sesión activa. No es una reserva futura.
+**Excluido:** envío real por proveedores externos, API HTTP, base de datos, pantalla web o móvil, autenticación, plantillas de mensaje, programación de envíos, reinicio mensual de la cuota, concurrencia.
 
 ## 3. Actores
 
 | Actor | Responsabilidad |
 |---|---|
-| Operador | Registra vehículos y cargadores, inicia y finaliza sesiones |
-| Sistema EV Charge | Valida las operaciones, calcula energía y costo |
+| Operador | Registra usuarios, crea notificaciones, las envía por un canal y calcula el costo de una campaña |
+| Sistema notif-poc | Valida el envío, actualiza estado y cuota, calcula costos |
 
 ## 4. Requisitos funcionales
 
 | ID | Nombre | Requisito |
 |---|---|---|
-| RF-01 | Registrar vehículo | El operador registra un vehículo con id, marca, modelo, batería (capacidad y energía actual), conectores aceptados y potencia máxima de carga. |
-| RF-02 | Registrar cargador | El operador registra un cargador (AC, DC o inalámbrico) con id, conector, potencia máxima y estado (`EN_SERVICIO` o `FUERA_DE_SERVICIO`). |
-| RF-03 | Consultar compatibilidad | El sistema indica si un vehículo y un cargador son compatibles según el tipo de conector. |
-| RF-04 | Iniciar sesión de carga | El operador asocia un vehículo con un cargador y elige una tarifa. La sesión queda en `CARGANDO` y el cargador queda ocupado. |
-| RF-05 | Finalizar sesión de carga | El operador finaliza la sesión indicando los minutos cargados. El sistema calcula la energía entregada y el costo, la sesión pasa a `FINALIZADA` y el cargador queda libre. |
-| RF-06 | Bloquear sesión finalizada | Una sesión `FINALIZADA` no vuelve a recibir energía ni se puede finalizar otra vez. |
+| RF-01 | Registrar usuario | El operador registra un usuario con nombre y cuota mensual de envíos. Empieza suscrito y con 0 envíos usados. |
+| RF-02 | Cancelar suscripción | El operador marca a un usuario como desuscrito; desde entonces no recibe notificaciones. |
+| RF-03 | Crear notificación | El operador crea una notificación con destinatario y mensaje. Empieza en `PENDIENTE` con 0 reintentos. |
+| RF-04 | Enviar notificación | El operador envía una notificación por un canal (Email, SMS, Push o WhatsApp). Si pasa las validaciones queda `ENTREGADA` y suma un envío usado al usuario; si no, queda `FALLIDA` y suma un reintento. |
+| RF-05 | Calcular costo de campaña | El sistema calcula el total de una campaña como la suma del costo de cada canal usado. |
 
 ### 4.1 Criterios de aceptación de RF-04
 
-Se rechaza el inicio de sesión si:
-- el cargador está ocupado (RN-02);
-- el cargador está fuera de servicio (RN-03);
-- el conector del cargador no es compatible con el vehículo (RN-01);
-- la batería del vehículo ya está llena (RN-16);
-- el vehículo o el cargador no existen (RN-15).
+Se rechaza el envío si:
+- el usuario canceló la suscripción (RN-01);
+- el usuario ya agotó su cuota mensual (RN-02);
+- la notificación ya fue entregada (RN-03);
+- el mensaje supera el límite de caracteres del canal: 160 en SMS (RN-04), 10.000 en Email.
 
-### 4.2 Estados de la sesión
+### 4.2 Estados de la notificación
 
 ```text
- (iniciar) ──> CARGANDO ──finalizar──> FINALIZADA
+                 ┌──(envío válido)──> ENTREGADA
+ PENDIENTE ──────┤
+                 └──(rechazo)───────> FALLIDA
 ```
 
-Desde `FINALIZADA` no hay más transiciones.
+Desde `ENTREGADA` no hay más transiciones. `ENVIADA` está declarado en el código pero ninguna operación lo usa (decisión 4).
 
 ## 5. Modelo conceptual (diseño esperado)
 
@@ -103,80 +101,69 @@ Es el diseño que aplica bien los 4 pilares. No se implementa como versión apar
 
 | Concepto | Tipo | Responsabilidad | Pilar que lo pone a prueba |
 |---|---|---|---|
-| `Battery` | Objeto de valor | Guarda capacidad y energía; protege sus límites | Encapsulamiento |
-| `Vehicle` | Entidad | Identidad, batería, conectores, potencia máxima | — |
-| `Charger` | Abstracción | Contrato: conector, potencia, disponibilidad, potencia efectiva | Abstracción |
-| `ACCharger`, `DCCharger`, `WirelessCharger` | Implementaciones | Variantes de cargador | Herencia |
-| `TariffPolicy` | Interfaz (estrategia) | Calcula el costo de una energía | Polimorfismo |
-| `FlatTariff`, `NightTariff`, `TieredTariff` | Implementaciones | Variantes de tarifa | Polimorfismo |
-| `ChargingSession` | Entidad | Ciclo de vida, energía entregada, costo | Encapsulamiento |
-| `ChargingService` | Servicio | Coordina inicio y fin de la sesión | Abstracción |
-| `StationFacade` | Interfaz | Contrato que usan las pruebas para operar el sistema | — |
+| `Usuario` | Entidad | Nombre, suscripción y cuota; protege que no se supere la cuota | Encapsulamiento |
+| `Notificacion` | Entidad | Destinatario, mensaje, estado y reintentos; controla sus transiciones | Encapsulamiento |
+| `Canal` | Abstracción | Contrato: `enviar(notificacion)`, `costo()`, `limiteCaracteres()` | Abstracción |
+| `CanalBase` | Clase abstracta | Aplica una sola vez las reglas comunes (RN-01 a RN-03) y el límite propio de cada canal | Herencia |
+| `Email`, `Sms`, `Push`, `WhatsApp` | Implementaciones | Variantes de canal; cada una declara su costo y su límite | Herencia / Polimorfismo |
+| `ServicioNotificaciones` | Servicio | Envía a través del contrato `Canal`, sin conocer tipos concretos | Abstracción |
+| `CalculadoraCostos` | Servicio | Suma `canal.costo()` de cada envío | Polimorfismo |
 
-Conectores (`TYPE2`, `CCS2`, `INDUCTIVE`) y estados se modelan con `enum`. Excepción deliberada: la versión rota usa texto en la violación de polimorfismo (EXP-04).
+En el diseño esperado los estados se modelan con un `enum` y los canales de una campaña como objetos `Canal`, no como texto.
+
+### 5.1 Canales
+
+| Canal | Costo (USD) | Límite de caracteres |
+|---|---|---|
+| Email | 0,01 | 10.000 |
+| SMS | 0,05 | 160 |
+| Push | 0,00 | sin límite |
+| WhatsApp | 0,08 | sin límite |
 
 ## 6. Reglas de negocio
 
-| ID | Nombre | Regla | Pilar que la expone |
-|---|---|---|---|
-| RN-01 | Conector compatible | Solo se inicia una sesión si el conector del cargador es compatible con el vehículo | Herencia |
-| RN-02 | Un cargador, una sesión | Un cargador atiende como máximo una sesión activa | Encapsulamiento / Abstracción |
-| RN-03 | Cargador operativo y libre | El cargador debe estar en servicio y sin sesión activa para iniciar | Encapsulamiento |
-| RN-04 | Capacidad no negativa | La capacidad de la batería es mayor o igual a cero | Encapsulamiento |
-| RN-05 | Energía dentro de límites | La energía almacenada está entre 0 y la capacidad | Encapsulamiento |
-| RN-06 | Potencia efectiva | Potencia efectiva = el menor entre la potencia del vehículo y la del cargador | Abstracción / Herencia |
-| RN-07 | Energía del intervalo | Energía = potencia efectiva (kW) × tiempo (h) | — |
-| RN-08 | Límite por espacio libre | La energía entregada no supera el espacio libre de la batería | Herencia (copia) |
-| RN-09 | Energía de sesión válida | La energía acumulada de la sesión nunca es negativa | Encapsulamiento |
-| RN-10 | Costo de la sesión | Costo = energía (kWh) × tarifa (USD por kWh) | Polimorfismo |
-| RN-11 | Tarifa no negativa | La tarifa es cero o positiva | Polimorfismo |
-| RN-12 | Carga solo si está cargando | Una sesión solo recibe energía en estado `CARGANDO` | Encapsulamiento |
-| RN-13 | Sesión finalizada es final | `FINALIZADA` es un estado terminal | Encapsulamiento |
-| RN-14 | Liberar cargador | Finalizar la sesión libera el cargador | Abstracción / Encapsulamiento |
-| RN-15 | Referencias existentes | Una sesión no puede usar un vehículo o cargador inexistente | — |
-| RN-16 | Batería con espacio | No se inicia una sesión si la batería del vehículo ya está llena | — |
+| ID | Alias en el código | Nombre | Regla | Pilar que la expone |
+|---|---|---|---|---|
+| RN-01 | R1 | Solo suscritos | No se envía a un usuario que canceló la suscripción | Abstracción |
+| RN-02 | R2 | Cuota mensual | Un usuario no recibe más envíos que su cuota mensual | Encapsulamiento |
+| RN-03 | R3 | No reenviar entregada | Una notificación `ENTREGADA` no se vuelve a enviar | Encapsulamiento |
+| RN-04 | R4 | Límite de SMS | Un SMS tiene como máximo 160 caracteres | Herencia |
+| RN-05 | R5 | Costo de campaña | El total de una campaña es la suma del costo de cada canal usado | Polimorfismo |
 
-### 6.1 Fórmulas
+### 6.1 Fórmula
 
 ```
-Potencia efectiva = min(potencia del vehículo, potencia del cargador)
-Energía del intervalo = potencia efectiva × (minutos / 60)
-Energía entregada = min(energía del intervalo, capacidad − energía actual)
-Costo = tarifa.calculateCost(energía entregada)
+Total de campaña = Σ costo(canal) para cada envío de la campaña
 ```
 
-**Ejemplo de referencia:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW; cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → potencia efectiva 7,4 kW → energía 3,7 kWh → costo 0,93 USD (0,925 redondeado).
+**Ejemplo de referencia:** campaña con EMAIL, SMS, WHATSAPP y WHATSAPP → 0,01 + 0,05 + 0,08 + 0,08 = **0,22 USD**.
 
 ## 7. Invariantes
 
-Condiciones que se cumplen **siempre**. Cada una tiene una clase guardiana.
+Condiciones que se cumplen **siempre**. Cada una tiene una clase guardiana en el diseño esperado.
 
 | ID | Nombre | Invariante | Guardián | Regla |
 |---|---|---|---|---|
-| INV-01 | Batería en rango | `0 ≤ energía actual ≤ capacidad` | `Battery` | RN-05 |
-| INV-02 | Capacidad válida | `capacidad ≥ 0` | `Battery` | RN-04 |
-| INV-03 | Energía de sesión válida | `energía entregada ≥ 0` | `ChargingSession` | RN-09 |
-| INV-04 | Un cargador, una sesión | Un cargador no tiene más de una sesión `CARGANDO` | `Charger` + `ChargingService` | RN-02 |
-| INV-05 | Sesión activa, cargador ocupado | Una sesión `CARGANDO` tiene su cargador ocupado | `ChargingSession` | RN-02, RN-12 |
-| INV-06 | Finalizada no se reactiva | Una sesión `FINALIZADA` no vuelve a `CARGANDO` | `ChargingSession` | RN-13 |
-| INV-07 | Finalizada libera el cargador | Una sesión `FINALIZADA` tiene hora de fin y su cargador está libre | `ChargingSession` | RN-14 |
-| INV-08 | Costo coherente | `costo ≥ 0` y corresponde a la energía entregada y la tarifa | `ChargingSession` | RN-10 |
+| INV-01 | Cuota respetada | `0 ≤ usadas ≤ cuotaMensual` | `Usuario` | RN-02 |
+| INV-02 | Entregada es final | Una notificación `ENTREGADA` no vuelve a `PENDIENTE` | `Notificacion` | RN-03 |
+| INV-03 | Entregada a suscrito | Toda notificación `ENTREGADA` tenía un destinatario suscrito al enviarse | `CanalBase` | RN-01 |
+| INV-04 | Mensaje dentro del límite | Toda notificación `ENTREGADA` cumple el límite de caracteres de su canal | `CanalBase` + cada canal | RN-04 |
+| INV-05 | Costo coherente | El total de una campaña es `≥ 0` y coincide con la suma de los costos de sus canales | `CalculadoraCostos` + `Canal` | RN-05 |
 
 ## 8. Criterios de aceptación de la POC
 
-- **CA-01:** Iniciar una sesión con un cargador ocupado, fuera de servicio, incompatible o con la batería llena es rechazado.
-- **CA-02:** Con un vehículo de 7,4 kW, un cargador de 11 kW y 30 minutos desde 10 kWh de 60 kWh, la energía entregada es 3,7 kWh.
-- **CA-03:** Con tarifa plana de 0,25 USD/kWh y 3,7 kWh, el costo es 0,93 USD.
-- **CA-04:** Finalizar una sesión libera el cargador, y finalizarla de nuevo es rechazado.
-- **CA-05:** Poner 9999 kWh en una batería de 60 kWh es rechazado y la batería no cambia.
+- **CA-01:** Enviar por Email o por WhatsApp a un usuario desuscrito es rechazado.
+- **CA-02:** Con cuota 1, una misma notificación se entrega como máximo una vez, aunque se intente reenviar.
+- **CA-03:** Un SMS de 300 caracteres es rechazado.
+- **CA-04:** La campaña EMAIL, SMS, WHATSAPP, WHATSAPP cuesta 0,22 USD.
 
 ## 9. Decisiones cerradas
 
 | # | Decisión | Resolución |
 |---|---|---|
-| 1 | Conectores | `TYPE2`, `CCS2`, `INDUCTIVE` |
+| 1 | Canales | Email, SMS, Push, WhatsApp |
 | 2 | Moneda | Dólares estadounidenses (USD) |
-| 3 | Escala y redondeo | Energía: 3 decimales; costo: 2 decimales; `HALF_UP` |
-| 4 | Cancelar sesiones | No existe; solo `CARGANDO` y `FINALIZADA` |
-| 5 | Cuándo se ocupa el cargador | Al crear la sesión |
-| 6 | Finalizar sin energía | Permitido; energía y costo = 0 |
+| 3 | Envío real | No existe; el envío se simula imprimiendo en consola |
+| 4 | Estado `ENVIADA` | Declarado pero sin uso; una notificación pasa directo de `PENDIENTE` a `ENTREGADA` o `FALLIDA` |
+| 5 | Reinicio de la cuota | Fuera de alcance; la cuota no se reinicia durante la ejecución |
+| 6 | Verificación | Por consola con `[OK]` / `[ROTA]`; no hay framework de pruebas |

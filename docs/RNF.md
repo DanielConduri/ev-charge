@@ -1,6 +1,6 @@
-# EV Charge — Requisitos no funcionales, restricciones y supuestos
+# notif-poc — Requisitos no funcionales, restricciones y supuestos
 
-**Versión:** 3.0 · Java 21 · Maven · Postman
+**Versión:** 4.0 · Java 11+ · Maven
 
 Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no **qué hace**. Cada uno es medible.
 
@@ -8,42 +8,42 @@ Un requisito no funcional dice **qué tan bien** debe comportarse el sistema, no
 
 | ID | Categoría | Requisito | Cómo se mide |
 |---|---|---|---|
-| RNF-01 | Precisión | Energía y costo usan `BigDecimal`: energía con 3 decimales, costo con 2, redondeo `HALF_UP`. | 3,7 kWh a 0,25 USD/kWh da 0,93 USD |
-| RNF-02 | Repetibilidad | La misma entrada da siempre el mismo resultado. El tiempo llega como dato (minutos); sin `Thread.sleep`, reloj del sistema ni aleatoriedad. | Ejecutar las pruebas 3 veces da lo mismo |
-| RNF-03 | Testabilidad | Los escenarios se prueban desde Postman con datos fijos y se pueden repetir. | `POST /reset` y la colección corre completa varias veces con el mismo resultado |
-| RNF-04 | Cobertura | Cada requisito funcional y cada violación de pilar tiene al menos una request de Postman que lo verifica. | La trazabilidad lista la request de cada requisito y de cada violación |
-| RNF-05 | Fiabilidad | Si una operación falla, el sistema queda como estaba antes. | Tras un error, batería, sesión y cargador no cambian |
-| RNF-06 | Reproducibilidad | Otra persona compila, prueba y ejecuta con pocos comandos. | `mvn clean package` termina bien con JDK 21 y la API arranca con `java -jar` |
-| RNF-07 | Portabilidad | Funciona en Windows, Linux y macOS con JDK 21 y Maven. | Sin rutas ni comandos de un sistema operativo |
-| RNF-08 | Rendimiento | La colección de Postman completa termina en menos de 10 segundos. | Tiempo que reporta el Collection Runner |
-| RNF-09 | Legibilidad | Nombres de código en inglés, documentación en español, convenciones de Java. | Revisión de código |
+| RNF-01 | Repetibilidad | La misma ejecución da siempre la misma salida. Sin reloj del sistema, aleatoriedad ni `Thread.sleep`. | Ejecutar `poc.Main` 3 veces da la misma salida |
+| RNF-02 | Verificabilidad | Cada escenario imprime la regla que comprueba y el resultado `[OK]` o `[ROTA]`. | La salida de `Main` tiene una línea de verificación por regla |
+| RNF-03 | Cobertura | Cada regla de negocio y cada violación de pilar tiene al menos una verificación en `Main`. | La trazabilidad lista el método de `Main` de cada regla y de cada violación |
+| RNF-04 | Aislamiento | Cada escenario crea sus propios usuarios y notificaciones; ninguno depende del estado de otro. | Comentar un método de `Main` no cambia el resultado de los demás |
+| RNF-05 | Reproducibilidad | Otra persona compila y ejecuta con un solo comando. | `mvn -q compile exec:java` termina bien con JDK 11 o superior |
+| RNF-06 | Portabilidad | Funciona en Windows, Linux y macOS, con o sin Maven. | `javac -encoding UTF-8 -d out src/main/java/poc/*.java` y `java -cp out poc.Main` |
+| RNF-07 | Rendimiento | La ejecución completa termina en menos de 2 segundos. | Tiempo de `java -cp out poc.Main` |
+| RNF-08 | Legibilidad | Nombres de código y documentación en español, convenciones de Java. | Revisión de código |
 
 ## 2. Restricciones
 
 | ID | Restricción |
 |---|---|
-| REST-01 | Java 21, Maven con un solo módulo |
-| REST-02 | Sin frameworks externos; la API usa el servidor HTTP del propio JDK |
-| REST-03 | Sin pantalla web ni móvil; la API se prueba con Postman |
+| REST-01 | Java 11 o superior (`maven.compiler.release` = 11), Maven con un solo módulo |
+| REST-02 | Sin dependencias externas; solo el plugin `exec-maven-plugin` para ejecutar |
+| REST-03 | Sin API, pantalla web ni móvil; se ejecuta por consola |
 | REST-04 | Datos solo en memoria |
-| REST-05 | Sin servicios externos ni internet |
-| REST-06 | La versión rota contiene exactamente cuatro violaciones, una por pilar, cada una en su propia clase o método y marcada con un comentario `// VIOLACIÓN EXP-0X`; las pruebas describen el diseño esperado, no el defectuoso |
+| REST-05 | Sin servicios externos ni internet; los canales no envían nada real |
+| REST-06 | La versión rota contiene exactamente cuatro violaciones, una por pilar, cada una marcada con un comentario `// VIOLACIÓN (pilar)`; las verificaciones de `Main` describen el comportamiento esperado, no el defectuoso |
 | REST-07 | Moneda: dólares estadounidenses (USD) |
 
 ## 3. Supuestos
 
-- La carga se simula con minutos ingresados como dato.
-- La potencia efectiva es constante dentro del intervalo.
-- Energía en kWh, potencia en kW, tarifa en USD por kWh.
-- La compatibilidad se decide solo por tipo de conector.
-- "Disponible" significa sin sesión activa.
+- Un envío exitoso entrega la notificación de inmediato (no hay confirmación asíncrona).
+- La cuota cuenta envíos entregados, no intentos.
+- El límite de caracteres se mide con `String.length()`.
+- Los costos son fijos por canal y no dependen del largo del mensaje.
+- El reinicio mensual de la cuota no se modela.
 
 ## 4. Definición de terminado
 
-- [ ] `mvn clean package` termina bien con JDK 21.
-- [ ] Existe una versión rota con una violación por cada uno de los 4 pilares.
-- [ ] Por cada pilar, al menos una prueba de comportamiento esperado falla en la versión rota.
-- [ ] ESC-01 a ESC-04 están documentados con la regla rota.
-- [ ] Hay al menos un fallo silencioso demostrado.
-- [ ] Se midió el esfuerzo de agregar `WirelessCharger` y `NightTariff`.
-- [ ] Hay conclusiones por pilar.
+- [x] Compila y ejecuta con `javac` / `java` (comprobado con JDK 17).
+- [ ] `mvn -q compile exec:java` termina bien con JDK 11 o superior (pendiente de comprobar con Maven).
+- [x] Existe una versión rota con una violación por cada uno de los 4 pilares.
+- [x] Por cada pilar, al menos una verificación de `Main` muestra `[ROTA]`.
+- [x] ESC-01 a ESC-04 están documentados con la regla rota.
+- [x] Hay al menos un fallo silencioso demostrado.
+- [x] Se analizó el esfuerzo de agregar el canal WhatsApp.
+- [x] Hay conclusiones por pilar.
