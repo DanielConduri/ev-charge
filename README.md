@@ -17,7 +17,7 @@ notif-poc/
 │   ├── diagrama-clases.md     Versión rota y diseño esperado (Mermaid)
 │   └── conclusiones.md        Qué aprendimos y esfuerzo de agregar un canal
 ├── src/test/java/poc/
-│   └── Pruebas.java           9 pruebas automáticas (daño y control)
+│   └── Pruebas.java           11 pruebas automáticas (daño y control)
 └── src/main/java/poc/         Código de la versión rota
     ├── Main.java              Ejecuta los 4 experimentos y muestra OK o ROTA
     ├── Usuario.java           EXP-02
@@ -54,8 +54,8 @@ notif-poc/
 | Pilar | Violación | Regla rota | Dónde |
 |---|---|---|---|
 | Abstracción (EXP-01) | No hay concepto `Canal`: el servicio recibe `Object` y usa `instanceof`. WhatsApp cae en el `else` y se envía sin validar | R1: se envía WhatsApp a un usuario desuscrito | `ServicioNotificaciones.enviar` |
-| Encapsulamiento (EXP-02) | `estado`, `usadas` y `suscrito` son públicos y se escriben desde fuera | R2 y R3: con cuota 1 la misma notificación se entrega 2 veces | `Usuario`, `Notificacion` |
-| Herencia (EXP-03) | `Sms extends Email` solo para reutilizar `enviar()`, que valida con 10.000 caracteres | R4: se entrega un SMS de 300 caracteres | `Sms`, `Email.enviar` |
+| Encapsulamiento (EXP-02) | `estado`, `usadas` y `suscrito` son públicos y se escriben desde fuera; incluso `Email.fallar` pasa una notificación ENTREGADA a FALLIDA | R2 y R3: con cuota 1 la misma notificación se entrega 2 veces; INV-02: una entregada termina como FALLIDA | `Usuario`, `Notificacion`, `Email.fallar` |
+| Herencia (EXP-03) | `Sms extends Email` solo para reutilizar `enviar()`, y hereda también el pie de baja que todo email agrega | R4: un SMS válido de 120 caracteres sale con 165 | `Sms`, `Email.pieDeBaja`, `Email.enviar` |
 | Polimorfismo (EXP-04) | El costo se decide con `if` sobre un texto; WhatsApp no está y vale 0 | R5: campaña esperada 0.22, calculada 0.06 | `CalculadoraCostos.costo` |
 
 Detalle en [`docs/experimentos.md`](docs/experimentos.md) y [`docs/trazabilidad.md`](docs/trazabilidad.md). Diagramas en [`docs/diagrama-clases.md`](docs/diagrama-clases.md).
@@ -96,14 +96,18 @@ Termina con código 1 si alguna prueba falla.
    [ROTA] WhatsApp a desuscrita
 
 --- 2. ENCAPSULAMIENTO | R2: no superar la cuota / R3: no reenviar una entregada ---
-   -> EMAIL enviado a Beto (10 car.)
-   -> EMAIL enviado a Beto (10 car.)
+   -> EMAIL enviado a Beto (55 car.)
+   -> EMAIL enviado a Beto (55 car.)
    [ROTA] Entregas con cuota=1 (enviados=2)
    [ROTA] La misma notificacion se entrego una sola vez
+   -> EMAIL enviado a Eva (54 car.)
+   -> EMAIL rechazado: ya fue entregada
+   [ROTA] Tras rechazar el reenvio sigue ENTREGADA (estado=FALLIDA)
 
 --- 3. HERENCIA | R4: SMS maximo 160 caracteres ---
-   -> SMS enviado a Caro (300 car.)
-   [ROTA] SMS de 300 caracteres rechazado
+   -> SMS enviado a Caro (165 car.)
+   [OK  ] SMS valido de 120 car. se entrega
+   [ROTA] SMS entregado con <=160 car. (salieron 165)
 
 --- 4. POLIMORFISMO | R5: total de campana = suma del costo por canal ---
    esperado=0.22 obtenido=0.06
