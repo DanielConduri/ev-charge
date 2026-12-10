@@ -1,151 +1,146 @@
-# EV Charge — Experimentos de violación de pilares
+# notif-poc — Experimentos de violación de pilares
 
-**Versión:** 3.0 · Documento central de la POC
+**Versión:** 4.0 · Documento central de la POC
 
-Hay una sola versión rota (`broken`) que viola los **cuatro pilares** de la POO. Cada experimento corresponde a un pilar: muestra qué regla de negocio falla en la versión rota y cómo se corregiría con el diseño esperado.
+Hay una sola versión rota (paquete `poc`) que viola los **cuatro pilares** de la POO. Cada experimento corresponde a un pilar: muestra qué regla de negocio falla en la versión rota y cómo se corregiría con el diseño esperado.
 
 ## 1. Resumen
 
-| Exp. | Pilar violado | Defecto | Reglas rotas | Tipo de fallo |
-|---|---|---|---|---|
-| EXP-01 | Abstracción | El servicio conoce tipos concretos y orquesta detalles del cargador | RN-06, RN-14, INV-07 | Silencioso |
-| EXP-02 | Encapsulamiento | `Battery` y `ChargingSession` con estado público y sin validación | RN-04, RN-05, RN-09, RN-13, INV-01, INV-03, INV-06 | Silencioso |
-| EXP-03 | Herencia | `DCCharger extends ACCharger` sin relación real "es-un" y una copia con código duplicado | RN-01, RN-05, RN-06, RN-08, INV-01 | Silencioso y ruidoso |
-| EXP-04 | Polimorfismo | Tarifas decididas con `if` sobre texto en vez de delegar | RN-10, INV-08 | Silencioso |
+| Exp. | Pilar violado | Defecto | Reglas rotas | Tipo de fallo | Dónde |
+|---|---|---|---|---|---|
+| EXP-01 | Abstracción | No existe `Canal`: el servicio recibe `Object` y usa `instanceof`; WhatsApp cae en el `else` sin validar | RN-01, INV-03 | Silencioso | `ServicioNotificaciones.enviar` |
+| EXP-02 | Encapsulamiento | `estado`, `usadas` y `suscrito` son campos públicos que cualquiera reescribe | RN-02, RN-03, INV-01, INV-02 | Silencioso | `Usuario`, `Notificacion`, `Main.encapsulamiento` |
+| EXP-03 | Herencia | `Sms extends Email` sin relación "es-un"; hereda un `enviar()` con el límite fijo de Email | RN-04, INV-04 | Silencioso | `Sms`, `Email.enviar` |
+| EXP-04 | Polimorfismo | El costo se decide con `if` sobre el texto del canal en vez de `canal.costo()` | RN-05, INV-05 | Silencioso | `CalculadoraCostos.costo` |
 
 ### 1.1 Diferencia entre EXP-01 y EXP-04
 
 | | EXP-01 Abstracción | EXP-04 Polimorfismo |
 |---|---|---|
-| ¿Qué falla? | El consumidor conoce tipos concretos y detalles internos | El consumidor pregunta una etiqueta en vez de delegar el cálculo |
-| Síntoma | `instanceof ACCharger`, llamadas a `closeRelay()` desde el servicio | `if (tariffType.equals("NIGHT"))` |
-| Ámbito | Ciclo de vida y potencia del cargador | Cálculo del costo |
+| ¿Qué falla? | El consumidor conoce tipos concretos y cómo se envía por cada uno | El consumidor pregunta una etiqueta en vez de delegar el cálculo |
+| Síntoma | `canal instanceof Email`, `canal instanceof Push`, conversión `(WhatsApp) canal` en el `else` | `if (canal.equals("SMS"))` |
+| Ámbito | Envío y validación de reglas | Cálculo del costo |
 
 ## 2. Metodología
 
-1. **Una violación por pilar:** la versión rota contiene cuatro violaciones, una por pilar, cada una en su propia clase o método y marcada con `// VIOLACIÓN EXP-0X`. Los escenarios usan datos distintos para que cada fallo se pueda observar por separado.
-2. **Mismo contrato:** ambas versiones implementan `StationFacade` para correr las mismas pruebas.
-3. **Escenario determinista:** datos fijos; el tiempo es dato de entrada.
+1. **Una violación por pilar:** la versión rota contiene cuatro violaciones, cada una marcada con `// VIOLACIÓN (pilar)`. Cada escenario usa su propio usuario (Ana, Beto, Caro) para que cada fallo se observe por separado.
+2. **Escenario determinista:** datos fijos, sin tiempo ni aleatoriedad.
+3. **Verificación del comportamiento esperado:** `Main.verificar(descripción, condición)` evalúa la regla, no el código defectuoso. Imprime `[OK]` si se cumple y `[ROTA]` si no.
 4. **Evidencia:** resultado esperado, resultado obtenido y regla rota.
 5. **Clasificación:** ruidoso (lanza error) o silencioso (dato incorrecto sin error). El silencioso es el más peligroso.
 
-**Datos base:** batería de 60 kWh con 10 kWh; vehículo de 7,4 kW (`TYPE2`); cargador AC de 11 kW; 30 minutos; tarifa plana de 0,25 USD/kWh → 3,7 kWh y 0,93 USD (0,925 redondeado).
+**Cómo ejecutar:** `mvn -q compile exec:java` desde `notif-poc/`.
 
 ## 3. EXP-01 — Violación de Abstracción
 
-**Diseño defectuoso:** en la versión rota no existe el contrato `Charger`. `ChargingService` usa `instanceof` y ejecuta pasos internos (`ac.closeRelay()`, `dc.negotiateHandshake()`). La potencia efectiva se calcula en el servicio con una rama por tipo y un `else` por defecto.
+**Diseño defectuoso:** no existe un contrato `Canal`. `ServicioNotificaciones.enviar(Object canal, Notificacion n)` pregunta el tipo con `instanceof` y llama a un método distinto por canal (`enviar`, `notificar`, `mandar`). Las reglas quedan repartidas: Email las valida dentro de su clase, Push solo valida la suscripción en el servicio, y WhatsApp, que llegó después, cae en el `else` y se envía sin ninguna validación.
 
-**ESC-01:** el servicio solo conoce `ACCharger` y `DCCharger`; se usa `WirelessCharger` de 7 kW; vehículo de 7,4 kW; se inicia, se cargan 30 min y se finaliza.
+**ESC-01** (`Main.abstraccion`): Ana, cuota 10, desuscrita. Se le envía "Oferta" por Email y por WhatsApp.
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
-| Potencia efectiva | 7,0 kW | 7,4 kW (cae en el `else`) |
-| Energía | 3,5 kWh | 3,7 kWh |
-| Cargador tras finalizar | Libre | **Ocupado** |
+| Email a desuscrita | Rechazado | Rechazado `[OK]` |
+| WhatsApp a desuscrita | Rechazado | **Entregado** `[ROTA]` |
 | Error | — | Ninguno |
 
-**Corrección:** interfaz `Charger` con `effectivePowerKw(vehicle)`, `occupy()` y `release()`; el servicio solo conoce el contrato.
-**Métricas:** archivos modificados para agregar `WirelessCharger`: esperado 1, obtenido 2 o más. `instanceof` en el servicio: esperado 0, obtenido 2 o más.
-**Conclusión:** sin un contrato, cada variante nueva obliga a modificar al consumidor.
+**Corrección:** interfaz `Canal` con `enviar(notificacion)`; una clase base aplica las reglas comunes antes de delegar el envío al canal; el servicio solo conoce el contrato.
+**Métricas:** `instanceof` en el servicio: esperado 0, obtenido 2 más una conversión forzada. Archivos a modificar para agregar un canal: esperado 1, obtenido 2 o más.
+**Conclusión:** sin un contrato, cada canal nuevo obliga a modificar al consumidor, y si nadie lo hace, el canal queda fuera de las reglas sin que el compilador avise.
 
 ## 4. EXP-02 — Violación de Encapsulamiento
 
-**Diseño defectuoso:** en la versión rota, `Battery` con campos públicos (`capacityKWh`, `currentEnergyKWh`) y `ChargingSession` con `status` y `energyDeliveredKWh` públicos.
+**Diseño defectuoso:** `Usuario.usadas`, `Usuario.suscrito` y `Notificacion.estado` son públicos. `estado` es un `String` sin transiciones controladas.
 
-**ESC-02:** código externo hace `battery.currentEnergyKWh = 9999`, `battery.capacityKWh = -5`, `session.status = CARGANDO` sobre una sesión finalizada y `session.energyDeliveredKWh = -10`.
+**ESC-02** (`Main.encapsulamiento`): Beto, cuota 1. Se envía "Tu factura" por Email. Después, código externo hace `n.estado = "PENDIENTE"` y `beto.usadas = 0`, y se envía de nuevo.
 
-| Intento | Esperado | Obtenido en la versión rota |
+| | Esperado | Obtenido en la versión rota |
 |---|---|---|
-| 9999 kWh en 60 kWh | Excepción, estado intacto | **Aceptado** |
-| Capacidad −5 | Excepción | **Aceptado** |
-| Reactivar sesión finalizada | No hay operación para ello | **Sesión reactivada** |
-| Energía de sesión −10 | Imposible | **Costo negativo** |
+| Envíos con cuota 1 | 1 | **2** `[ROTA]` |
+| Veces que se entrega la misma notificación | 1 | **2** `[ROTA]` |
+| Error | — | Ninguno |
 
-**Corrección:** campos privados, constructor que valida, `charge(energy)` que rechaza valores inválidos, sesión con método `finish()`.
-**Métrica:** reglas que se saltan desde fuera de la clase: esperado 0, obtenido 4 o más.
-**Conclusión:** el encapsulamiento hace que las invariantes sean propiedad del objeto y no un acuerdo entre programadores.
+**Corrección:** campos privados; `Usuario.registrarEnvio()` que rechaza superar la cuota; `Notificacion.marcarEntregada()` y `marcarFallida()` como únicas transiciones, con `ENTREGADA` como estado terminal; `estado` como `enum`.
+**Métrica:** reglas que se saltan desde fuera de la clase: esperado 0, obtenido 2 en este escenario (y cualquier otra, porque `suscrito` también es público).
+**Conclusión:** el encapsulamiento hace que las invariantes sean propiedad del objeto y no un acuerdo entre programadores. Email valida bien la cuota y el estado, pero la validación no sirve si cualquiera puede reescribir los datos que valida.
 
 ## 5. EXP-03 — Violación de Herencia
 
-### 5.1 Variante A — Herencia incorrecta (viola LSP)
+**Diseño defectuoso:** `Sms extends Email` solo para reutilizar `enviar()`. Un SMS no "es un" Email. `Sms` sobrescribe `limiteCaracteres()` con 160, pero `Email.enviar()` compara contra el número fijo `10_000` y nunca llama a `limiteCaracteres()`. Además, como `Sms` es subtipo de `Email`, el servicio lo atrapa en la rama `instanceof Email`.
 
-**Diseño defectuoso:** en la versión rota, `DCCharger extends ACCharger` solo para reutilizar código. `ACCharger` fija el conector en `TYPE2` y limita la potencia a 22 kW.
-
-**ESC-03A:** cargador DC de 150 kW (`CCS2`), vehículo de 100 kW; batería de 100 kWh con 10 kWh; 30 minutos.
+**ESC-03** (`Main.herencia`): Caro, cuota 10. Se envía por SMS un mensaje de 300 caracteres.
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
-| Compatibilidad DC con vehículo `TYPE2` | Rechazada | **Aceptada** |
-| Potencia efectiva | 100 kW (50 kWh en 30 min) | **22 kW** (11 kWh) |
-| `chargeUsingAC()` heredado | No existe en DC | Lanza `UnsupportedOperationException` |
+| SMS de 300 caracteres | Rechazado | **Entregado** `[ROTA]` |
+| Error | — | Ninguno |
 
-**Fallo:** silencioso (compatibilidad y potencia) y ruidoso (`chargeUsingAC()`).
-
-### 5.2 Variante B — Sin herencia, copy-paste
-
-**Diseño defectuoso:** en la versión rota, `WirelessCharger` es copia de `ACCharger` en vez de compartir código; la lógica del límite de energía está duplicada.
-
-**ESC-03B:** se corrige el límite (RN-08) solo en `ACCharger`, y la copia en `WirelessCharger` conserva el error; se carga una batería de 59 de 60 kWh con cada tipo (AC e inalámbrico).
-
-| | Esperado | Obtenido en la versión rota |
-|---|---|---|
-| AC | 1 kWh | 1 kWh |
-| Inalámbrico | 1 kWh | **Supera la capacidad** |
-
-**Corrección:** `Charger` abstracto con la lógica común en un solo lugar; los hijos extienden solo si hay relación real de sustitución.
-**Métricas:** lugares a corregir por un mismo bug: esperado 1, obtenido 2 o más.
-**Conclusión:** la herencia sin "es-un" hereda reglas ajenas; sin herencia, las reglas duplicadas divergen.
+**Corrección:** clase abstracta `CanalBase` con las reglas comunes y un método abstracto `limiteCaracteres()` que cada canal define; `Email` y `Sms` son hermanos, no padre e hijo.
+**Métrica:** lugares que deciden el límite de caracteres de un SMS: esperado 1, obtenido 2 (la sobrescritura, que no tiene efecto, y el número fijo en `Email.enviar`).
+**Conclusión:** heredar sin relación "es-un" arrastra reglas ajenas: el SMS hereda el límite del Email. La sobrescritura da una falsa sensación de que la regla existe.
 
 ## 6. EXP-04 — Violación de Polimorfismo
 
-**Diseño defectuoso:** en la versión rota, el costo se decide así:
+**Diseño defectuoso:** el costo se decide así:
 ```java
-double cost;
-if (tariffType.equals("FLAT"))       cost = energy * 0.25;
-else if (tariffType.equals("NIGHT")) cost = energy * 0.15;
-else                                 cost = 0; // rama por defecto
+if (canal.equals("EMAIL")) return 0.01;
+if (canal.equals("SMS"))   return 0.05;
+if (canal.equals("PUSH"))  return 0.00;
+return 0; // falta "WHATSAPP"
 ```
 
-**ESC-04:** se agrega la tarifa `"TIERED"` (0,25 USD hasta 5 kWh, 0,35 después) y nadie actualiza el `if`; se cargan 3,7 kWh. Luego se escribe `"night"` en minúscula.
+**ESC-04** (`Main.polimorfismo`): campaña con EMAIL, SMS, WHATSAPP y WHATSAPP.
 
 | | Esperado | Obtenido en la versión rota |
 |---|---|---|
-| Costo `TIERED` con 3,7 kWh | 0,93 USD | **0,00 USD** |
-| Costo `"night"` en minúscula | Imposible (el tipo es un objeto) | **0,00 USD** |
+| Total de la campaña | 0,22 USD | **0,06 USD** `[ROTA]` |
+| Costo de un `"whatsapp"` en minúscula u otro texto no previsto | Imposible (el canal es un objeto) | **0,00 USD** |
 | Error | — | Ninguno |
 
-**Corrección:** `TariffPolicy.calculateCost(energy)`; el servicio delega.
-**Métricas:** archivos tocados para agregar una tarifa: esperado 1, obtenido 2 o más. Ramas `if/else` por tipo: esperado 0, obtenido 3 o más.
-**Conclusión:** con etiquetas, el compilador no avisa cuando falta un caso. Es el fallo más grave: cobra cero sin avisar.
+**Corrección:** `Canal.costo()`; cada canal declara su precio y `CalculadoraCostos` suma `canal.costo()` sin preguntar por el tipo.
+**Métricas:** archivos tocados para agregar un canal: esperado 1, obtenido 2 o más. Ramas `if` por tipo: esperado 0, obtenido 3.
+**Conclusión:** con etiquetas, el compilador no avisa cuando falta un caso. Es el fallo más caro: la campaña se cobra de menos sin ningún error.
 
 ## 7. Plantilla de cada experimento
 
-1. Objetivo y pilar. 2. Código defectuoso (en `broken/`, con su marca `// VIOLACIÓN EXP-0X`). 3. Escenario determinista. 4. Esperado vs. obtenido. 5. Regla rota y tipo de fallo. 6. Cómo se corrige (descripción del diseño esperado). 7. Prueba del comportamiento esperado, que falla en la versión rota. 8. Métrica. 9. Conclusión.
+1. Objetivo y pilar. 2. Código defectuoso (con su marca `// VIOLACIÓN`). 3. Escenario determinista (método de `Main`). 4. Esperado vs. obtenido. 5. Regla rota y tipo de fallo. 6. Cómo se corrige (descripción del diseño esperado). 7. Verificación del comportamiento esperado, que muestra `[ROTA]` en la versión rota. 8. Métrica. 9. Conclusión.
 
 ## 8. Esfuerzo de extensión
 
-Se agregan `WirelessCharger` y `NightTariff` en la versión rota, y se registra con `git diff`:
+Caso analizado: agregar el canal **WhatsApp** (costo 0,08 USD, sin límite).
 
-| Cambio | Archivos | Líneas | Condicionales tocados |
-|---|---|---|---|
-| Agregar `WirelessCharger` en la versión rota | 3 (1 nuevo y 2 modificados: `ChargingService` y `Api`) | 51 (42 en el archivo nuevo y 9 en los modificados) | 7 (1 `case`, 4 `instanceof` en el servicio, 1 `else` con conversión de tipo y 1 `instanceof` en `Api`) |
-| Agregar `NightTariff` en la versión rota | 1 (`ChargingService`) | 1 | 1 (otro `else if` sobre un texto) |
-| Con el diseño esperado (referencia) | 1 nuevo, 0 modificados | solo la clase nueva | 0 |
+| Cambio | Archivos | Qué hay que tocar |
+|---|---|---|
+| Agregar WhatsApp en la versión rota, correctamente | 3 (1 nuevo y 2 modificados) | `WhatsApp.java`; una rama `instanceof` en `ServicioNotificaciones` con las validaciones de suscripción, cuota y estado; un `if` en `CalculadoraCostos` |
+| Lo que realmente se hizo en la versión rota | 1 (solo `WhatsApp.java`) | Nada más, y por eso se rompen RN-01 (EXP-01) y RN-05 (EXP-04) |
+| Con el diseño esperado (referencia) | 1 nuevo, 0 modificados | `WhatsApp extends CanalBase` con `costo()` y `limiteCaracteres()` |
 
-Los números de la versión rota se contaron sobre el código actual, buscando las líneas que mencionan cada variante. Con el diseño esperado el servicio no cambia porque depende de un contrato.
+Con el diseño esperado el servicio y la calculadora no cambian porque dependen de un contrato. En la versión rota, olvidar un archivo no da error de compilación: el canal se envía sin validar y cuesta cero.
 
-## 9. Entregables
+## 9. Hallazgos colaterales
 
-- La colección de Postman (`code/postman`) que ejecuta ESC-01 a ESC-04 y confirma cada daño.
-- Una página de conclusiones por pilar.
+Defectos que la versión rota tiene en el código pero que `Main` no ejercita. Son consecuencia de las mismas violaciones:
 
-## 10. Conclusiones por pilar
+| Hallazgo | Causa | Regla afectada |
+|---|---|---|
+| WhatsApp tampoco valida la cuota ni suma envíos usados | EXP-01: cae en el `else` sin reglas | RN-02 |
+| Push enviado por el servicio no valida cuota ni estado `ENTREGADA` | EXP-01: cada rama valida cosas distintas | RN-02, RN-03 |
+| Push rechazado por desuscripción no pasa a `FALLIDA` ni suma reintento | EXP-01: el rechazo está en el servicio, no en el canal | RF-04 |
+| `Sms.limiteCaracteres()` es código muerto | EXP-03 | RN-04 |
+| El estado `ENVIADA` nunca se usa | EXP-02: estado como texto libre sin transiciones | — |
+| Los costos usan `double` | Fuera del alcance de los pilares; con montos mayores habría errores de redondeo | RN-05 |
+
+## 10. Entregables
+
+- El programa `poc.Main`, que ejecuta ESC-01 a ESC-04 y muestra cada daño con `[ROTA]`.
+- Esta página con las conclusiones por pilar.
+
+## 11. Conclusiones por pilar
 
 | Pilar | Qué se rompió | Por qué falla | Cómo lo evita el diseño esperado |
 |---|---|---|---|
-| Abstracción (EXP-01) | Un cargador inalámbrico de 7 kW entrega 3,7 kWh en vez de 3,5 y queda ocupado para siempre | El servicio conoce tipos concretos, guarda los cargadores como `Object` y cualquier tipo que no espera cae en un `else` | Un contrato `Charger` con potencia efectiva, ocupar y liberar; el servicio solo conoce el contrato |
-| Encapsulamiento (EXP-02) | Batería con 9999 kWh o capacidad negativa, sesión finalizada que se reactiva y vuelve a cobrar | Los campos son públicos y nadie valida: las reglas dependen de la disciplina de cada llamador | Campos privados, constructor que valida y métodos como `charge()` y `finish()` que custodian el estado |
-| Herencia (EXP-03A y 03B) | El DC acepta un vehículo TYPE2 y carga a 22 kW en vez de 100; el inalámbrico supera la capacidad de la batería | Heredar sin relación "es-un" arrastra reglas ajenas; copiar código deja correcciones en un solo lugar | Un `Charger` abstracto con la lógica común una sola vez, o composición |
-| Polimorfismo (EXP-04) | Una tarifa `TIERED` o `night` cobra 0,00 USD sin error | La decisión se toma con `if` sobre un texto y el compilador no avisa cuando falta un caso | Una interfaz `TariffPolicy` con una clase por tarifa; el servicio delega |
+| Abstracción (EXP-01) | Un WhatsApp se entrega a una usuaria desuscrita | El servicio conoce tipos concretos, recibe `Object` y el canal que no espera cae en un `else` sin reglas | Un contrato `Canal` y una base que aplica las reglas antes de enviar; el servicio solo conoce el contrato |
+| Encapsulamiento (EXP-02) | Con cuota 1 la misma notificación se entrega 2 veces | Los campos son públicos: cualquiera resetea el estado y la cuota | Campos privados y métodos que custodian las transiciones y la cuota |
+| Herencia (EXP-03) | Se entrega un SMS de 300 caracteres | Heredar sin relación "es-un" arrastra el límite del Email | Una base abstracta con `limiteCaracteres()` abstracto; Email y SMS como hermanos |
+| Polimorfismo (EXP-04) | Una campaña de 0,22 USD se calcula en 0,06 | La decisión se toma con `if` sobre un texto y el compilador no avisa cuando falta un caso | `Canal.costo()`; la calculadora delega |
 
-**Hallazgo común:** los cuatro fallos son silenciosos, salvo `charge-using-ac`. Ninguno lanza un error en el momento, y por eso solo los detectan las pruebas que revisan los resultados.
+**Hallazgo común:** los cuatro fallos son silenciosos. Ninguno lanza un error; solo se detectan porque `Main` compara el resultado con la regla.
